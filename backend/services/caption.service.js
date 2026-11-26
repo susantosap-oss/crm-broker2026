@@ -134,8 +134,8 @@ ${hashtags}`;
   _formatHarga(harga) {
     if (!harga) return 'Hubungi Kami';
     const num = parseFloat(harga);
-    if (num >= 1_000_000_000) return `Rp ${(num/1_000_000_000).toFixed(1)} M`;
-    if (num >= 1_000_000)     return `Rp ${(num/1_000_000).toFixed(0)} Jt`;
+    if (num >= 1_000_000_000) return `Rp ${(num/1_000_000_000).toFixed(2).replace(/\.?0+$/, '')} M`;
+    if (num >= 1_000_000)     return `Rp ${(num/1_000_000).toFixed(2).replace(/\.?0+$/, '')} Jt`;
     return `Rp ${num.toLocaleString('id-ID')}`;
   }
 

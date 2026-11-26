@@ -79,7 +79,7 @@ class ListingsService {
     });
 
     await sheetsService.appendRow(SHEETS.LISTING, row);
-    return { id, kode, ...payload };
+    return { id, kode, ...payload, Caption_Sosmed: captionSosmed };
   }
 
   // ── Update Listing ────────────────────────────────────────
@@ -121,6 +121,14 @@ class ListingsService {
   async getSocialMediaBundle(id) {
     const listing = await this.getById(id);
     if (!listing) throw new Error('Listing tidak ditemukan');
+
+    // Auto-generate caption jika belum ada (listing lama)
+    if (!listing.Caption_Sosmed) {
+      try {
+        listing.Caption_Sosmed = captionService.generate(listing);
+        await this.update(id, { Caption_Sosmed: listing.Caption_Sosmed });
+      } catch (_) {}
+    }
 
     // Build download URLs from Cloudinary
     const photoUrls = [];

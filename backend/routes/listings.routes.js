@@ -473,6 +473,45 @@ router.post('/bulk-regenerate-judul', requireRole(['superadmin','admin','princip
   }
 });
 
+router.post('/bulk-generate-captions', requireRole(['superadmin','admin','principal','kantor']), async (req, res) => {
+  try {
+    const rows = await sheetsService.getRange(SHEETS.LISTING);
+    if (!rows || rows.length < 2) return res.json({ success: true, updated: 0, total: 0 });
+
+    const captionIdx = COLUMNS.LISTING.indexOf('Caption_Sosmed');
+    const idIdx      = COLUMNS.LISTING.indexOf('ID');
+    const colLetter  = captionIdx < 26
+      ? String.fromCharCode(65 + captionIdx)
+      : 'A' + String.fromCharCode(65 + (captionIdx - 26));
+
+    const dataRows = rows.slice(1);
+    const batchData = [];
+
+    for (let i = 0; i < dataRows.length; i++) {
+      const row     = dataRows[i];
+      const id      = (row[idIdx] || '').trim();
+      const caption = (row[captionIdx] || '').trim();
+      if (!id || caption) continue; // skip empty rows or already has caption
+
+      try {
+        const listing = listingsService._rowToObject(row);
+        const generated = captionService.generate(listing);
+        if (generated) {
+          const sheetRow = i + 2; // +1 header, +1 karena 1-based
+          batchData.push({ range: `${SHEETS.LISTING}!${colLetter}${sheetRow}`, values: [[generated]] });
+        }
+      } catch (_) {}
+    }
+
+    if (batchData.length > 0) await sheetsService.batchUpdate(batchData);
+
+    res.json({ success: true, updated: batchData.length, total: dataRows.length });
+  } catch (e) {
+    console.error('[BULK-GEN-CAPTION]', e.message);
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
 router.get('/:id', async (req, res) => {
   try {
     const listing = await listingsService.getById(req.params.id);
@@ -514,7 +553,7 @@ router.post('/', upload.array('photos', 3), async (req, res) => {
     if (!listing.Caption_Sosmed) {
       try {
         const caption = captionService.generate(listing);
-        await listingsService.update(listing.ID, { Caption_Sosmed: caption });
+        await listingsService.update(listing.id, { Caption_Sosmed: caption });
         listing.Caption_Sosmed = caption;
       } catch (_) {}
     }

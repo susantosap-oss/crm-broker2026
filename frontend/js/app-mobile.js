@@ -907,10 +907,12 @@ async function loadListings() {
 
   const seoBulkBtn = document.getElementById('btn-seo-bulk');
   const regenJudulBtn = document.getElementById('btn-regen-judul');
+  const regenCaptionBtn = document.getElementById('btn-regen-caption');
   const _adminRolesList = ['superadmin','admin','principal','kantor'];
   const r = STATE.user?.role;
-  if (seoBulkBtn)    seoBulkBtn.style.display    = ['superadmin','principal'].includes(r) ? 'inline-flex' : 'none';
-  if (regenJudulBtn) regenJudulBtn.style.display = _adminRolesList.includes(r) ? 'inline-flex' : 'none';
+  if (seoBulkBtn)      seoBulkBtn.style.display      = ['superadmin','principal'].includes(r) ? 'inline-flex' : 'none';
+  if (regenJudulBtn)   regenJudulBtn.style.display   = _adminRolesList.includes(r) ? 'inline-flex' : 'none';
+  if (regenCaptionBtn) regenCaptionBtn.style.display = _adminRolesList.includes(r) ? 'inline-flex' : 'none';
   const exportListingsBtn = document.getElementById('btn-export-listings');
   if (exportListingsBtn) {
     exportListingsBtn.style.display = 'inline-flex';
@@ -2165,6 +2167,18 @@ async function bulkRegenerateJudul() {
     showToast('Gagal regenerasi: ' + e.message, 'error');
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrows-rotate" style="margin-right:6px"></i>Regenerasi Judul Semua Listing'; }
+  }
+}
+
+async function batchGenerateCaptions(btn) {
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Memproses...'; }
+  try {
+    const res = await API.post('/listings/bulk-generate-captions', {});
+    showToast(`✅ Selesai — ${res.updated} caption digenerate dari ${res.total} listing`, 'success');
+  } catch (e) {
+    showToast('Gagal generate caption: ' + e.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="margin-right:5px"></i>Generate Caption'; }
   }
 }
 

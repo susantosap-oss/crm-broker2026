@@ -1790,8 +1790,8 @@ function formatHarga(harga) {
   if (!harga) return '';
   const n = parseInt(harga);
   if (isNaN(n)) return harga;
-  if (n >= 1_000_000_000) return `Rp ${(n / 1_000_000_000).toFixed(1)}M`;
-  if (n >= 1_000_000) return `Rp ${Math.round(n / 1_000_000)}Jt`;
+  if (n >= 1_000_000_000) return `Rp ${(n / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '')}M`;
+  if (n >= 1_000_000) return `Rp ${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, '')}Jt`;
   return `Rp ${n.toLocaleString('id-ID')}`;
 }
 
@@ -3111,7 +3111,7 @@ function _brCard(r) {
 function _brFmt(n) {
   var v = parseFloat(n) || 0;
   if (!v) return '0';
-  if (v >= 1000000000) return (v / 1000000000).toFixed(1).replace('.0', '') + 'M';
+  if (v >= 1000000000) return (v / 1000000000).toFixed(2).replace(/\.?0+$/, '') + 'M';
   if (v >= 1000000)    return (v / 1000000).toFixed(0) + ' Jt';
   if (v >= 1000)       return (v / 1000).toFixed(0) + ' rb';
   return String(v);
