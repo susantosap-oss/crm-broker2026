@@ -66,6 +66,8 @@ const SHEETS = {
   WAG_POST_LOG:   'WAG_POST_LOG',
   // ★ Materi Training — Product Knowledge files (Cloudinary)
   PRODUCT_KNOWLEDGE: 'PRODUCT_KNOWLEDGE',
+  // ★ Knowledge Insight — Log konten edukasi yang dikirim ke WAG
+  KNOWLEDGE_LOG: 'KNOWLEDGE_LOG',
   // ★ ELITE Partner System
   ELITE_PROGRAM:      'ELITE_PROGRAM',
   ELITE_TRANSACTIONS: 'ELITE_TRANSACTIONS',
@@ -915,6 +917,21 @@ const COLUMNS = {
     'Match_IDs',       // P  JSON array listing IDs yang cocok
     'Notif_WA_Sent',   // Q  TRUE|FALSE — notif sudah dikirim ke agen listing
     'Created_At',      // R  ISO datetime
+  ],
+
+  // ★ KNOWLEDGE_LOG — Log konten insight yang dikirim ke WAG
+  KNOWLEDGE_LOG: [
+    'ID',           // A  UUID
+    'Timestamp',    // B  ISO datetime
+    'Nama_Agen',    // C  Nama pengirim
+    'Agen_ID',      // D  ID pengirim
+    'Kategori',     // E  umum|aset
+    'Topik_Hint',   // F  hint topik opsional
+    'Judul',        // G  Judul konten yang dipilih
+    'Konten',       // H  Isi konten lengkap
+    'Grup_JID',     // I  WA Group JID
+    'Grup_Nama',    // J  Nama grup WAG
+    'Status',       // K  sent|preview_only
   ],
 
 };

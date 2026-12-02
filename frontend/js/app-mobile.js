@@ -6025,6 +6025,13 @@ function checkAdminMenu() {
     sbWag.style.display = wagRoles.includes(role) ? 'flex' : 'none';
   }
 
+  // ★ Knowledge Insight AI — superadmin/principal/kantor/admin
+  const sbKi = document.getElementById('sb-knowledge-insight');
+  if (sbKi) {
+    const kiRoles = ['admin', 'kantor', 'principal', 'superadmin'];
+    sbKi.style.display = kiRoles.includes(role) ? 'flex' : 'none';
+  }
+
   // ★ RPL Portfolio — hanya admin/principal/kantor/superadmin
   const sbRpl = document.getElementById('sidebar-rpl');
   if (sbRpl) {

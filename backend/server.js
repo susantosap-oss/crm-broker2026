@@ -433,6 +433,8 @@ async function migrateHeaders() {
     { sheet: SHEETS.WAG_POST_LOG,    cols: COLUMNS.WAG_POST_LOG },
     // ★ Materi Training — Product Knowledge
     { sheet: SHEETS.PRODUCT_KNOWLEDGE, cols: COLUMNS.PRODUCT_KNOWLEDGE },
+    // ★ Knowledge Insight — Log konten edukasi WAG
+    { sheet: SHEETS.KNOWLEDGE_LOG,     cols: COLUMNS.KNOWLEDGE_LOG },
     // ★ ELITE Partner System
     { sheet: SHEETS.ELITE_PROGRAM,      cols: COLUMNS.ELITE_PROGRAM },
     { sheet: SHEETS.ELITE_TRANSACTIONS, cols: COLUMNS.ELITE_TRANSACTIONS },
