@@ -55,9 +55,9 @@ router.get('/credentials', authenticate, async (req, res) => {
 // POST /pa/credentials — simpan/update kredensial
 router.post('/credentials', authenticate, async (req, res) => {
   try {
-    const { ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token } = req.body;
+    const { ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token, fb_page_id } = req.body;
     const result = await paService.saveCredentials(req.user.id, {
-      ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token
+      ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token, fb_page_id
     });
     res.json(result);
   } catch (e) {
@@ -152,13 +152,13 @@ router.get('/wa/groups', authenticate, async (req, res) => {
 // POST /pa/trigger — trigger job baru
 router.post('/trigger', authenticate, async (req, res) => {
   try {
-    const { type, listing_id, video_url, recipients, session_number, message_template, sessions } = req.body;
+    const { type, listing_id, video_url, recipients, session_number, message_template, caption_override, sessions } = req.body;
 
-    if (!type || !['ig_reels', 'ig_story', 'wa_blast'].includes(type)) {
-      return res.status(400).json({ success: false, message: 'type harus: ig_reels|ig_story|wa_blast' });
+    if (!type || !['ig_reels', 'ig_story', 'fb_post', 'wa_blast'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'type harus: ig_reels|ig_story|fb_post|wa_blast' });
     }
 
-    // Ambil judul + foto listing (secondary) atau project (primary)
+    // Ambil judul + foto listing (secondary) / project (primary) / asset (lelang)
     let listingTitle  = listing_id || '';
     let autoMediaUrl  = video_url  || '';
 
@@ -174,8 +174,16 @@ router.post('/trigger', authenticate, async (req, res) => {
         const projects = await sheetsService.getRows(SHEETS.PROJECTS);
         const project  = projects.find(r => r[0] === listing_id);
         if (project) {
-          listingTitle = project[3] || listing_id;                      // col D = Nama_Proyek
+          listingTitle = project[3] || listing_id;                        // col D = Nama_Proyek
           if (!autoMediaUrl) autoMediaUrl = project[10] || project[11] || ''; // col K/L = Foto_1_URL / Foto_2_URL
+        } else {
+          // Coba ASSETS sheet (lelang)
+          const assets = await sheetsService.getRows(SHEETS.ASSETS);
+          const asset  = assets.find(r => r[0] === listing_id);
+          if (asset) {
+            listingTitle = asset[4] || asset[3] || listing_id;            // col E = Nama_Asset / col D = Nama_Debitur
+            if (!autoMediaUrl) autoMediaUrl = asset[22] || asset[23] || ''; // col W/X = Foto_1_URL / Foto_2_URL
+          }
         }
       }
     }
@@ -252,11 +260,12 @@ router.post('/trigger', authenticate, async (req, res) => {
       recipients,
       sessionNumber:   session_number || 1,
       triggeredBy:     req.user.id,
-      messageTemplate: message_template || null,
+      messageTemplate: caption_override || message_template || null,
     });
 
     res.json(result);
   } catch (e) {
+    console.error('[PA trigger error]', e.message);
     res.status(400).json({ success: false, message: e.message });
   }
 });

@@ -37,8 +37,17 @@ class IGPostService {
     return this._postReels(igUserId, accessToken, mediaUrl, caption);
   }
 
+  // Normalkan URL Cloudinary untuk Instagram: crop ke 4:5 (portrait feed) 1080px
+  // Non-Cloudinary URL (video dari ViGen dll) dikembalikan apa adanya
+  _toIGSafeUrl(url) {
+    if (!url || !url.includes('res.cloudinary.com')) return url;
+    if (this._isVideo(url)) return url;
+    return url.replace('/upload/', '/upload/c_fill,ar_4:5,w_1080/');
+  }
+
   async _postReels(igUserId, accessToken, mediaUrl, caption) {
     const isVideo = this._isVideo(mediaUrl);
+    const safeUrl = isVideo ? mediaUrl : this._toIGSafeUrl(mediaUrl);
 
     // Step 1: buat container
     const containerParams = {
@@ -47,19 +56,23 @@ class IGPostService {
     };
 
     if (isVideo) {
-      containerParams.media_type  = 'REELS';
-      containerParams.video_url   = mediaUrl;
+      containerParams.media_type    = 'REELS';
+      containerParams.video_url     = safeUrl;
       containerParams.share_to_feed = true;
     } else {
-      // Foto → post ke feed biasa
-      containerParams.image_url = mediaUrl;
+      // Foto → post ke feed biasa (4:5 crop via Cloudinary transform)
+      containerParams.image_url = safeUrl;
     }
 
     const { data: container } = await axios.post(`${BASE}/${igUserId}/media`, containerParams);
     const creationId = container.id;
 
-    // Step 2: tunggu video processing (khusus video)
-    if (isVideo) await this._pollUntilFinished(igUserId, accessToken, creationId);
+    // Step 2: tunggu processing (video → poll penuh; gambar → tunggu 3 dtk lalu cek status)
+    if (isVideo) {
+      await this._pollUntilFinished(igUserId, accessToken, creationId);
+    } else {
+      await this._waitAndCheckImage(igUserId, accessToken, creationId);
+    }
 
     // Step 3: publish
     await axios.post(`${BASE}/${igUserId}/media_publish`, {
@@ -72,21 +85,29 @@ class IGPostService {
 
   async _postStory(igUserId, accessToken, mediaUrl) {
     const isVideo = this._isVideo(mediaUrl);
+    // Story: crop ke 9:16 untuk tampilan full-screen
+    const safeUrl = isVideo ? mediaUrl : (mediaUrl.includes('res.cloudinary.com')
+      ? mediaUrl.replace('/upload/', '/upload/c_fill,ar_9:16,w_1080/')
+      : mediaUrl);
 
     const containerParams = {
       access_token: accessToken,
       media_type:   'STORIES',
     };
     if (isVideo) {
-      containerParams.video_url = mediaUrl;
+      containerParams.video_url = safeUrl;
     } else {
-      containerParams.image_url = mediaUrl;
+      containerParams.image_url = safeUrl;
     }
 
     const { data: container } = await axios.post(`${BASE}/${igUserId}/media`, containerParams);
     const creationId = container.id;
 
-    if (isVideo) await this._pollUntilFinished(igUserId, accessToken, creationId);
+    if (isVideo) {
+      await this._pollUntilFinished(igUserId, accessToken, creationId);
+    } else {
+      await this._waitAndCheckImage(igUserId, accessToken, creationId);
+    }
 
     await axios.post(`${BASE}/${igUserId}/media_publish`, {
       creation_id:  creationId,
@@ -94,6 +115,22 @@ class IGPostService {
     });
 
     return { success: true };
+  }
+
+  // Tunggu 3 detik lalu cek status container gambar — deteksi ERROR sebelum publish
+  async _waitAndCheckImage(igUserId, accessToken, creationId) {
+    await new Promise(r => setTimeout(r, 3000));
+    try {
+      const { data } = await axios.get(`${BASE}/${creationId}`, {
+        params: { fields: 'status_code,status', access_token: accessToken },
+      });
+      if (data.status_code === 'ERROR') {
+        throw new Error(`Gambar ditolak Instagram: ${data.status || 'cek rasio (maks 1.91:1) dan ukuran (maks 8 MB)'}`);
+      }
+    } catch (e) {
+      if (e.message.includes('Gambar ditolak')) throw e;
+      // Kalau GET status gagal (network/permission), lanjut saja ke publish
+    }
   }
 
   // Poll status container video hingga FINISHED atau ERROR (max 3 menit)
@@ -137,6 +174,9 @@ class IGPostService {
     }
     if (msg.includes('Media type') || msg.includes('format')) {
       return { code: 'media_format', message: 'Format media tidak didukung. Gunakan JPG/PNG untuk foto, MP4 untuk video.' };
+    }
+    if (msg.includes('Media ID is not available') || code === 9007) {
+      return { code: 'media_rejected', message: 'Gambar ditolak Instagram. Pastikan rasio antara 4:5 sampai 1.91:1 dan ukuran < 8 MB. Coba crop/resize foto listing terlebih dahulu.' };
     }
     return { code: 'unknown', message: msg || 'Terjadi kesalahan tidak diketahui.' };
   }

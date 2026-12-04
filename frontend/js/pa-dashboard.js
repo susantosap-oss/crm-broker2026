@@ -16,6 +16,7 @@
 const PA_TYPES = {
   ig_reels: { label: 'Instagram Reels', icon: '🎬' },
   ig_story: { label: 'Instagram Story', icon: '📸' },
+  fb_post:  { label: 'Facebook Post',   icon: '📘' },
   wa_blast: { label: 'WA Blast',        icon: '📲' },
 };
 
@@ -227,14 +228,35 @@ async function openPACredentialsSidebar() {
               <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:4px 0 0">Angka dari Meta Developer → Graph API Explorer → id</p>
             </div>
             <div>
-              <label class="form-label">Access Token</label>
+              <label class="form-label">Access Token (dipakai juga untuk FB)</label>
               <input class="form-input" id="pa-ig-graph-token" type="password"
                 placeholder="${creds?.ig_graph_token ? '••••••• (sudah tersimpan)' : 'Paste long-lived token di sini'}"
                 autocomplete="new-password">
-              <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:4px 0 0">Long-lived token (60 hari). Generate di Meta Developer → Graph API Explorer.</p>
+              <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:4px 0 0">Long-lived Page Access Token (60 hari). Berlaku untuk IG & FB sekaligus.</p>
             </div>
           </div>
 
+        </div>
+
+        <!-- Section FB -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(66,103,178,0.25);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:13px;font-weight:600;color:#fff">📘 Facebook Page</span>
+            <span style="font-size:10px;padding:2px 8px;border-radius:8px;font-weight:600;
+              ${creds?.fb_page_id ? 'background:rgba(66,103,178,0.2);color:#7b9fd4' : 'background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.3)'}">
+              ${creds?.fb_page_id ? '✅ Terpasang' : '⚪ Belum'}
+            </span>
+          </div>
+          <div style="background:rgba(66,103,178,0.06);border:1px solid rgba(66,103,178,0.18);border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:#7b9fd4;font-weight:600;margin-bottom:10px">🔵 Graph API — Facebook Page</div>
+            <div>
+              <label class="form-label">Facebook Page ID</label>
+              <input class="form-input" id="pa-fb-page-id" type="text"
+                placeholder="contoh: 123456789012345"
+                value="${creds?.fb_page_id || ''}" autocomplete="off">
+              <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:4px 0 0">Angka Page ID dari About halaman FB atau Meta Developer. Token pakai yang sama dengan IG di atas.</p>
+            </div>
+          </div>
         </div>
 
         <!-- Section WA -->
@@ -281,6 +303,7 @@ async function openPACredentialsSidebar() {
           <div class="pa-limits-grid" id="pa-limits-grid">
             <div class="pa-limit-card"><span class="pa-limit-icon">🎬</span><span class="pa-limit-label">IG Reels</span><span class="pa-limit-count" id="pa-count-ig_reels">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">📸</span><span class="pa-limit-label">IG Story</span><span class="pa-limit-count" id="pa-count-ig_story">-/5</span></div>
+            <div class="pa-limit-card"><span class="pa-limit-icon">📘</span><span class="pa-limit-label">FB Post</span><span class="pa-limit-count" id="pa-count-fb_post">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">📲</span><span class="pa-limit-label">WA Blast</span><span class="pa-limit-count" id="pa-count-wa_blast">-/4</span></div>
           </div>
         </div>
@@ -610,6 +633,7 @@ async function savePACredentials() {
   const fontteToken   = document.getElementById('pa-fonnte-token')?.value?.trim();
   const igGraphUid    = document.getElementById('pa-ig-graph-uid')?.value?.trim();
   const igGraphToken  = document.getElementById('pa-ig-graph-token')?.value?.trim();
+  const fbPageId      = document.getElementById('pa-fb-page-id')?.value?.trim();
 
   const body = { pa_enabled: paEnabled };
   if (igUsername)   body.ig_username       = igUsername;
@@ -618,6 +642,7 @@ async function savePACredentials() {
   if (fontteToken)  body.fonnte_token      = fontteToken;
   if (igGraphUid)   body.ig_graph_user_id  = igGraphUid;
   if (igGraphToken) body.ig_graph_token    = igGraphToken;
+  if (fbPageId)     body.fb_page_id        = fbPageId;
 
   try {
     await window.API.post('/pa/credentials', body);
@@ -1578,14 +1603,15 @@ function _openWABlastSession({ job_id, session_number, recipients, message }) {
 // MODAL IG POST (Reels / Story) — QUEUE SYSTEM
 // ═══════════════════════════════════════════════════════════
 
-function openIGPostModal(listingId, type) {
+function openIGPostModal(listingId, type, captionOverride) {
   document.getElementById('pa-ig-modal')?.remove();
 
   const listing      = (window._allListings || []).find(l => l.ID === listingId);
   const project      = (window._projectsData || []).find(p => p.ID === listingId);
-  const title        = listing?.Judul || project?.Nama_Proyek || listingId;
-  const caption      = (listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, 2200);
-  const autoPhotoUrl = listing?.Foto_Utama_URL || listing?.Foto_2_URL || project?.Foto_1_URL || project?.Foto_2_URL || '';
+  const asset        = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const title        = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
+  const caption      = (captionOverride || listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, 2200);
+  const autoPhotoUrl = listing?.Foto_Utama_URL || listing?.Foto_2_URL || project?.Foto_1_URL || project?.Foto_2_URL || asset?.Foto_1_URL || asset?.Foto_2_URL || '';
 
   const typeLabel = type === 'ig_reels' ? 'Instagram Reels' : 'Instagram Story';
   const typeIcon  = type === 'ig_reels' ? '🎬' : '📸';
@@ -1739,14 +1765,27 @@ function _igGetMediaInput() {
   }
 }
 
+function _resolveMediaOrBlock(media, listingId) {
+  if (!media.useListingMedia) return media;
+  const ls  = (window._allListings  || []).find(l => l.ID === listingId);
+  const pj  = (window._projectsData || []).find(p => p.ID === listingId);
+  const ast = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const url = ls?.Foto_Utama_URL || ls?.Foto_2_URL || pj?.Foto_1_URL || pj?.Foto_2_URL || ast?.Foto_1_URL || ast?.Foto_2_URL || '';
+  if (!url) return { error: 'Foto belum tersedia. Masukkan URL media di kolom Media.' };
+  return { url, mediaType: 'image' };
+}
+
 function addToIGQueue(listingId, type) {
-  const media = _igGetMediaInput();
+  let media = _igGetMediaInput();
+  if (media.error) { _showPAToast(media.error, 'error'); return; }
+  media = _resolveMediaOrBlock(media, listingId);
   if (media.error) { _showPAToast(media.error, 'error'); return; }
 
   const caption = document.getElementById('ig-caption-input')?.value?.trim() || '';
   const listing = (window._allListings || []).find(l => l.ID === listingId);
   const project = (window._projectsData || []).find(p => p.ID === listingId);
-  const title   = listing?.Judul || project?.Nama_Proyek || listingId;
+  const asset   = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const title   = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
 
   _igQueue.push({ listingId, title, type, caption, ...media });
   document.getElementById('pa-ig-modal')?.remove();
@@ -1755,13 +1794,16 @@ function addToIGQueue(listingId, type) {
 }
 
 function addToIGQueueAndShow(listingId, type) {
-  const media = _igGetMediaInput();
+  let media = _igGetMediaInput();
+  if (media.error) { _showPAToast(media.error, 'error'); return; }
+  media = _resolveMediaOrBlock(media, listingId);
   if (media.error) { _showPAToast(media.error, 'error'); return; }
 
   const caption = document.getElementById('ig-caption-input')?.value?.trim() || '';
   const listing = (window._allListings || []).find(l => l.ID === listingId);
   const project = (window._projectsData || []).find(p => p.ID === listingId);
-  const title   = listing?.Judul || project?.Nama_Proyek || listingId;
+  const asset   = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const title   = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
 
   _igQueue.push({ listingId, title, type, caption, ...media });
   document.getElementById('pa-ig-modal')?.remove();
@@ -1781,7 +1823,7 @@ function _renderIGQueueBadge() {
     document.body.appendChild(badge);
   }
   badge.style.cssText = 'position:fixed;bottom:76px;right:14px;z-index:9990;background:linear-gradient(135deg,rgba(225,48,108,0.92),rgba(168,36,80,0.92));border-radius:28px;padding:9px 16px;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 4px 20px rgba(225,48,108,0.45);font-size:13px;font-weight:700;color:#fff;backdrop-filter:blur(8px);user-select:none';
-  badge.innerHTML = `⏳ Queue IG <span style="background:rgba(255,255,255,0.2);border-radius:12px;padding:1px 8px;font-size:15px;margin:0 2px">${_igQueue.length}</span> post ›`;
+  badge.innerHTML = `⏳ Social Queue <span style="background:rgba(255,255,255,0.2);border-radius:12px;padding:1px 8px;font-size:15px;margin:0 2px">${_igQueue.length}</span> post ›`;
 }
 
 // ── Queue Panel (list + run) ────────────────────────────────
@@ -1797,13 +1839,13 @@ function _showIGQueuePanel() {
         : (isFile ? '🖼️ gambar (lokal)' : '🖼️ gambar (URL)');
     return `
       <div style="display:flex;align-items:center;gap:8px;padding:9px 10px;background:#131F38;border-radius:10px">
-        <span style="font-size:18px;flex-shrink:0">${q.type === 'ig_reels' ? '🎬' : '📸'}</span>
+        <span style="font-size:18px;flex-shrink:0">${PA_TYPES[q.type]?.icon || '📤'}</span>
         <div style="flex:1;min-width:0">
           <div style="font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${q.title.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
           </div>
           <div style="font-size:10px;color:#94a3b8;margin-top:2px">
-            ${q.type === 'ig_reels' ? 'Reels' : 'Story'} · ${mediaLabel}
+            ${PA_TYPES[q.type]?.label || q.type} · ${mediaLabel}
           </div>
         </div>
         <button onclick="_removeFromIGQueue(${i})"
@@ -1817,7 +1859,7 @@ function _showIGQueuePanel() {
   panel.innerHTML = `
     <div class="pa-modal-box">
       <div class="pa-modal-header">
-        <span>⏳ IG Post Queue — ${_igQueue.length} post</span>
+        <span>⏳ Social Post Queue — ${_igQueue.length} post</span>
         <button onclick="document.getElementById('pa-ig-queue-panel').remove()">✕</button>
       </div>
       <div class="pa-modal-body">
@@ -1882,12 +1924,13 @@ async function submitIGQueue() {
       let mediaType = item.mediaType;
 
       if (item.useListingMedia) {
-        // Ambil foto utama dari data listing/project yang sudah di-load
-        const ls = (window._allListings  || []).find(l => l.ID === item.listingId);
-        const pj = (window._projectsData || []).find(p => p.ID === item.listingId);
-        mediaUrl  = ls?.Foto_Utama_URL || ls?.Foto_2_URL || pj?.Foto_1_URL || pj?.Foto_2_URL || '';
+        // Ambil foto utama dari listing/project/asset yang sudah di-load
+        const ls  = (window._allListings  || []).find(l => l.ID === item.listingId);
+        const pj  = (window._projectsData || []).find(p => p.ID === item.listingId);
+        const ast = window._currentPAAsset?.ID === item.listingId ? window._currentPAAsset : null;
+        mediaUrl  = ls?.Foto_Utama_URL || ls?.Foto_2_URL || pj?.Foto_1_URL || pj?.Foto_2_URL || ast?.Foto_1_URL || ast?.Foto_2_URL || '';
         mediaType = 'image';
-        if (!mediaUrl) throw new Error('Foto listing tidak tersedia. Buka modal dan upload media manual.');
+        if (!mediaUrl) throw new Error('Foto tidak tersedia. Buka modal dan upload media manual.');
       } else if (item.file) {
         const fd = new FormData();
         fd.append('files', item.file);
@@ -2003,6 +2046,207 @@ function openProjectIGPostModal(type) {
   const projectId = window._currentProjectId;
   if (!projectId) { _showPAToast('Tidak ada proyek aktif', 'error'); return; }
   openIGPostModal(projectId, type);
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL FB POST — Facebook Page
+// ═══════════════════════════════════════════════════════════
+
+function openFBPostModal(listingId, captionOverride) {
+  document.getElementById('pa-fb-modal')?.remove();
+
+  const listing      = (window._allListings || []).find(l => l.ID === listingId);
+  const project      = (window._projectsData || []).find(p => p.ID === listingId);
+  const asset        = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const title        = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
+  const caption      = (captionOverride || listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, 63206);
+  const autoPhotoUrl = listing?.Foto_Utama_URL || listing?.Foto_2_URL || project?.Foto_1_URL || project?.Foto_2_URL || asset?.Foto_1_URL || asset?.Foto_2_URL || '';
+
+  const escapedId      = listingId.replace(/'/g, "\\'");
+  const escapedTitle   = title.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const escapedCaption = caption
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  const queueBadge = _igQueue.length > 0
+    ? `<div style="display:flex;align-items:center;justify-content:space-between;background:rgba(66,103,178,0.12);border:1px solid rgba(66,103,178,0.3);border-radius:10px;padding:8px 12px;font-size:12px;color:#7b9fd4;font-weight:600">
+        <span>⏳ Queue aktif: <strong>${_igQueue.length} post</strong> menunggu</span>
+        <button onclick="_showIGQueuePanel()" style="background:none;border:none;color:#7b9fd4;font-size:11px;cursor:pointer;text-decoration:underline;padding:0">Lihat ›</button>
+       </div>` : '';
+
+  const modal = document.createElement('div');
+  modal.id = 'pa-fb-modal';
+  modal.className = 'pa-modal-backdrop';
+  modal.innerHTML = `
+    <div class="pa-modal-box">
+      <div class="pa-modal-header">
+        <span>📘 Facebook Post via PA</span>
+        <button onclick="document.getElementById('pa-fb-modal').remove()">✕</button>
+      </div>
+      <div class="pa-modal-body">
+
+        ${queueBadge}
+
+        <div class="pa-info-box">
+          ⚡ Post ke <strong>Facebook Page</strong> agen. Media & caption diambil dari listing — bisa di-override di bawah.
+        </div>
+
+        <div style="background:#1C2D52;border-radius:10px;padding:10px 12px;font-size:13px;color:#fff;font-weight:600">
+          ${escapedTitle}
+        </div>
+
+        <div class="pa-form-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <label style="margin:0">Media <span style="font-size:10px;font-weight:400;color:rgba(255,255,255,0.35)">(opsional)</span></label>
+            <div style="display:flex;gap:4px">
+              <button id="fb-tab-url" onclick="_fbSwitchTab('url')"
+                style="padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(66,103,178,0.2);border:1px solid rgba(66,103,178,0.4);color:#7b9fd4">
+                🔗 URL
+              </button>
+              <button id="fb-tab-file" onclick="_fbSwitchTab('file')"
+                style="padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)">
+                📁 Upload
+              </button>
+            </div>
+          </div>
+
+          <div id="fb-tab-url-content">
+            <input class="pa-input" id="fb-media-url" type="url"
+              placeholder="https://... (gambar JPG/PNG atau video MP4)">
+          </div>
+          <div id="fb-tab-file-content" style="display:none">
+            <label for="fb-media-file"
+              style="display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed rgba(66,103,178,0.35);border-radius:12px;padding:18px 12px;cursor:pointer;gap:5px;background:rgba(66,103,178,0.04)">
+              <span style="font-size:22px">📁</span>
+              <span style="font-size:12px;color:#94a3b8">Klik untuk pilih file</span>
+              <span id="fb-file-name" style="font-size:11px;color:#7b9fd4;max-width:240px;text-align:center;word-break:break-all"></span>
+            </label>
+            <input type="file" id="fb-media-file"
+              accept="image/jpeg,image/jpg,image/png,image/webp,video/mp4,video/quicktime"
+              style="display:none" onchange="_fbFileSelected(this)">
+          </div>
+          <div class="pa-hint" style="margin-top:5px">Foto: JPG/PNG · Video: MP4. Jika kosong, foto listing dipakai otomatis.</div>
+
+          ${autoPhotoUrl ? `
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 10px">
+            <img src="${autoPhotoUrl}" style="width:44px;height:44px;object-fit:cover;border-radius:7px;flex-shrink:0" onerror="this.parentElement.style.display='none'">
+            <div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:1px">Foto listing (dipakai otomatis jika media kosong)</div>
+              <div style="font-size:10px;color:rgba(255,255,255,0.25);word-break:break-all;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${autoPhotoUrl}</div>
+            </div>
+          </div>` : `
+          <div style="margin-top:8px;font-size:11px;color:#f87171;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:8px;padding:7px 10px">
+            ⚠️ Foto listing belum tersedia — media wajib diisi manual.
+          </div>`}
+        </div>
+
+        <div class="pa-form-group">
+          <label>Caption Facebook</label>
+          <textarea class="pa-textarea" id="fb-caption-input" rows="4"
+            placeholder="Caption, link, hashtag...">${escapedCaption}</textarea>
+          <div class="pa-hint">Maks 63.206 karakter. Tidak ada batasan hashtag di Facebook.</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="pa-btn-secondary" onclick="addToFBQueue('${escapedId}')">
+            ➕ Tambah ke Queue
+          </button>
+          <button class="pa-btn-primary" style="background:linear-gradient(135deg,rgba(66,103,178,0.9),rgba(50,80,145,0.9))" onclick="addToFBQueueAndShow('${escapedId}')">
+            📘 Lanjut &amp; Jalankan
+          </button>
+        </div>
+
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+function _fbSwitchTab(tab) {
+  const urlBtn  = document.getElementById('fb-tab-url');
+  const fileBtn = document.getElementById('fb-tab-file');
+  const urlDiv  = document.getElementById('fb-tab-url-content');
+  const fileDiv = document.getElementById('fb-tab-file-content');
+  if (!urlBtn || !fileBtn) return;
+
+  if (tab === 'url') {
+    urlBtn.style.cssText  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(66,103,178,0.2);border:1px solid rgba(66,103,178,0.4);color:#7b9fd4';
+    fileBtn.style.cssText = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
+    urlDiv.style.display  = '';
+    fileDiv.style.display = 'none';
+  } else {
+    fileBtn.style.cssText = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(66,103,178,0.2);border:1px solid rgba(66,103,178,0.4);color:#7b9fd4';
+    urlBtn.style.cssText  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
+    urlDiv.style.display  = 'none';
+    fileDiv.style.display = '';
+  }
+}
+
+function _fbFileSelected(input) {
+  const file   = input.files?.[0];
+  const nameEl = document.getElementById('fb-file-name');
+  if (nameEl && file) {
+    const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+    nameEl.textContent = `${file.name} (${sizeMB} MB)`;
+  }
+}
+
+function _fbGetMediaInput() {
+  const fileDiv = document.getElementById('fb-tab-file-content');
+  const isFile  = fileDiv && fileDiv.style.display !== 'none';
+
+  if (isFile) {
+    const file = document.getElementById('fb-media-file')?.files?.[0];
+    if (!file) return { useListingMedia: true };
+    return { file, mediaType: file.type.startsWith('video/') ? 'video' : 'image' };
+  } else {
+    const url = document.getElementById('fb-media-url')?.value?.trim();
+    if (!url) return { useListingMedia: true };
+    const ext = url.split('?')[0].split('.').pop().toLowerCase();
+    return { url, mediaType: ['mp4','mov','webm','avi'].includes(ext) ? 'video' : 'image' };
+  }
+}
+
+function addToFBQueue(listingId) {
+  let media = _fbGetMediaInput();
+  if (media.error) { _showPAToast(media.error, 'error'); return; }
+  media = _resolveMediaOrBlock(media, listingId);
+  if (media.error) { _showPAToast(media.error, 'error'); return; }
+
+  const caption = document.getElementById('fb-caption-input')?.value?.trim() || '';
+  const listing = (window._allListings || []).find(l => l.ID === listingId);
+  const project = (window._projectsData || []).find(p => p.ID === listingId);
+  const asset   = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const title   = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
+
+  _igQueue.push({ listingId, title, type: 'fb_post', caption, ...media });
+  document.getElementById('pa-fb-modal')?.remove();
+  _renderIGQueueBadge();
+  _showPAToast(`➕ Ditambahkan ke queue! Total: ${_igQueue.length} post.`, 'success');
+}
+
+function addToFBQueueAndShow(listingId) {
+  let media = _fbGetMediaInput();
+  if (media.error) { _showPAToast(media.error, 'error'); return; }
+  media = _resolveMediaOrBlock(media, listingId);
+  if (media.error) { _showPAToast(media.error, 'error'); return; }
+
+  const caption = document.getElementById('fb-caption-input')?.value?.trim() || '';
+  const listing = (window._allListings || []).find(l => l.ID === listingId);
+  const project = (window._projectsData || []).find(p => p.ID === listingId);
+  const asset   = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const title   = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
+
+  _igQueue.push({ listingId, title, type: 'fb_post', caption, ...media });
+  document.getElementById('pa-fb-modal')?.remove();
+  _renderIGQueueBadge();
+  _showIGQueuePanel();
+}
+
+function openProjectFBPostModal() {
+  const projectId = window._currentProjectId;
+  if (!projectId) { _showPAToast('Tidak ada proyek aktif', 'error'); return; }
+  openFBPostModal(projectId);
 }
 
 function openProjectWABlastModal() {
@@ -2295,5 +2539,9 @@ window._filterContactBook       = _filterContactBook;
 window._pickGroupForSession     = _pickGroupForSession;
 window._clearWaSlot             = _clearWaSlot;
 window.openIGPostModal         = openIGPostModal;
+window.openFBPostModal         = openFBPostModal;
+window.addToFBQueue            = addToFBQueue;
+window.addToFBQueueAndShow     = addToFBQueueAndShow;
 window.openProjectWABlastModal = openProjectWABlastModal;
 window.openProjectIGPostModal  = openProjectIGPostModal;
+window.openProjectFBPostModal  = openProjectFBPostModal;

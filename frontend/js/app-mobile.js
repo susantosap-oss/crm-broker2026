@@ -1056,6 +1056,7 @@ function filterListings() {
 // LISTING DETAIL MODAL (PR 3, 7)
 // ─────────────────────────────────────────────────────────
 async function openListingDetail(id) {
+  window._currentListingId = id;
   const listing = _allListings.find(l => l.ID === id);
   if (!listing) { showToast('Data tidak ditemukan', 'error'); return; }
 
@@ -1204,7 +1205,17 @@ async function openListingDetail(id) {
         <i class="fa-solid fa-microphone-lines" style="margin-right:6px"></i>AI Script (Voice Over / HeyGen)
       </button>
 
-      <!-- OpenClaw Personal Assistant — disembunyikan sementara (pending Meta setup) -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%;margin-top:4px">
+        <button onclick="_openListingIGModal('ig_reels')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
+          🎬 IG Reels
+        </button>
+        <button onclick="_openListingIGModal('ig_story')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
+          📸 IG Story
+        </button>
+        <button onclick="_openListingFBModal()" style="padding:11px 6px;border-radius:12px;background:rgba(66,103,178,0.1);border:1px solid rgba(66,103,178,0.25);color:#7b9fd4;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
+          📘 FB Post
+        </button>
+      </div>
 
       ${listing.Agen_ID === STATE.user?.id ? `
       <button onclick="openEditListing('${escapeHtml(id)}')" style="width:100%;padding:13px;border-radius:12px;background:rgba(43,123,255,0.12);border:1px solid rgba(43,123,255,0.25);color:#60a5fa;font-size:13px;font-weight:600;cursor:pointer;margin-top:0">
@@ -1244,6 +1255,115 @@ async function _loadListingShareStats(listingId) {
   } catch (_) {
     el.style.display = 'none';
   }
+}
+
+// ─────────────────────────────────────────────────────────
+// PA INTEGRATION — AYDA Caption Builders + Wrappers
+// ─────────────────────────────────────────────────────────
+
+function _buildListingCaption(listing) {
+  const tipe  = listing.Tipe_Properti || 'Properti';
+  const trans = listing.Status_Transaksi === 'Sewa' ? 'Disewa' : 'Dijual';
+  const lt    = listing.Luas_Tanah    ? `LT ${listing.Luas_Tanah} m²`    : '';
+  const lb    = listing.Luas_Bangunan ? `LB ${listing.Luas_Bangunan} m²` : '';
+  const kt    = listing.Kamar_Tidur   ? `🛏️ ${listing.Kamar_Tidur} KT`   : '';
+  const km    = listing.Kamar_Mandi   ? `🚿 ${listing.Kamar_Mandi} KM`   : '';
+  const specs = [lt, lb, kt, km].filter(Boolean).join('  ·  ');
+  const lokasi = [listing.Kecamatan, listing.Kota].filter(Boolean).join(', ');
+  const harga  = listing.Harga_Format || (listing.Harga ? formatRupiah(listing.Harga) : '');
+  const sertif = listing.Sertifikat || listing.Sertifikat_Tanah || '';
+  const namaAgen = STATE.user?.nama || '';
+  const noWa     = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '');
+  const kota     = (listing.Kota || '').toLowerCase().replace(/\s+/g, '');
+
+  // A — Attention
+  let c = `🔥 ${tipe} ${trans} — ${lokasi || 'Lokasi Strategis'}!\n`;
+  c += `📌 ${listing.Judul || tipe + ' ' + trans}\n\n`;
+
+  // Y — Yang Membedakan (specs & sertifikat)
+  c += `✨ SPESIFIKASI:\n`;
+  if (specs) c += `${specs}\n`;
+  if (sertif) c += `📜 Sertifikat: ${sertif}\n`;
+  if (lokasi) c += `📍 ${lokasi}\n`;
+  c += '\n';
+
+  // D — Desire
+  c += `💰 Harga: ${harga || 'Hubungi Agen'}\n`;
+  c += `Properti strategis, cocok untuk hunian maupun investasi jangka panjang.\n\n`;
+
+  // A — Action (CTA)
+  c += `📲 Hubungi ${namaAgen} sekarang:\n`;
+  if (noWa) c += `wa.me/${noWa}\n\n`;
+
+  c += `#properti #${tipe.toLowerCase().replace(/\s+/g,'')} #${trans.toLowerCase()} #${kota} #mansionproperti`;
+  return c.trim();
+}
+
+function _buildAssetCaption(asset) {
+  const tipe  = asset.Tipe_Properti || 'Properti';
+  const lt    = asset.Luas_Tanah    ? `LT ${asset.Luas_Tanah} m²`    : '';
+  const lb    = asset.Luas_Bangunan ? `LB ${asset.Luas_Bangunan} m²` : '';
+  const specs = [lt, lb].filter(Boolean).join('  ·  ');
+  const lokasi = [asset.Kecamatan, asset.Kota].filter(Boolean).join(', ');
+  const harga  = asset.Harga_Limit_Format || '';
+  const hargaPasar = asset.Est_Harga_Pasar_Format || '';
+  const namaAgen = STATE.user?.nama || '';
+  const noWa     = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '');
+  const kota     = (asset.Kota || '').toLowerCase().replace(/\s+/g, '');
+
+  // A — Attention
+  let c = `🏦 ASET LELANG — Harga Jauh di Bawah Pasaran!\n`;
+  c += `📌 ${asset.Nama_Asset || tipe + ' Lelang'}\n\n`;
+
+  // Y — Yang Membedakan (specs, bank, sertifikat)
+  c += `✨ SPESIFIKASI:\n`;
+  if (specs) c += `${specs}\n`;
+  if (asset.Sertifikat) c += `📜 Sertifikat: ${asset.Sertifikat}\n`;
+  if (asset.Bank_Kreditur) c += `🏛️ Bank: ${asset.Bank_Kreditur}\n`;
+  if (lokasi) c += `📍 ${lokasi}\n`;
+  c += '\n';
+
+  // D — Desire
+  c += `💰 Harga Limit: ${harga || 'Hubungi Agen'}\n`;
+  if (hargaPasar) c += `📈 Est. Nilai Pasar: ${hargaPasar}\n`;
+  c += `Dapatkan properti ini dengan harga lelang — peluang investasi terbaik!\n\n`;
+
+  // A — Action (CTA)
+  c += `📲 Hubungi ${namaAgen} sekarang:\n`;
+  if (noWa) c += `wa.me/${noWa}\n\n`;
+
+  c += `#asetlelang #propertilelang #${tipe.toLowerCase().replace(/\s+/g,'')} #${kota} #mansionproperti`;
+  return c.trim();
+}
+
+function _openListingIGModal(type) {
+  const id = window._currentListingId;
+  if (!id) { showToast('Data listing tidak aktif', 'error'); return; }
+  const listing = _allListings.find(l => l.ID === id);
+  const caption = listing ? _buildListingCaption(listing) : '';
+  if (typeof openIGPostModal === 'function') openIGPostModal(id, type, caption);
+}
+
+function _openListingFBModal() {
+  const id = window._currentListingId;
+  if (!id) { showToast('Data listing tidak aktif', 'error'); return; }
+  const listing = _allListings.find(l => l.ID === id);
+  const caption = listing ? _buildListingCaption(listing) : '';
+  if (typeof openFBPostModal === 'function') openFBPostModal(id, caption);
+}
+
+function _openAssetIGModal(type) {
+  if (!_currentAsset) { showToast('Data aset tidak aktif', 'error'); return; }
+  window._currentPAAsset = _currentAsset;
+  const caption = _buildAssetCaption(_currentAsset);
+  if (typeof openIGPostModal === 'function') openIGPostModal(_currentAsset.ID, type, caption);
+}
+
+function _openAssetFBModal() {
+  if (!_currentAsset) { showToast('Data aset tidak aktif', 'error'); return; }
+  window._currentPAAsset = _currentAsset;
+  const caption = _buildAssetCaption(_currentAsset);
+  if (typeof openFBPostModal === 'function') openFBPostModal(_currentAsset.ID, caption);
 }
 
 function loadSimilarListings(current) {
@@ -6014,9 +6134,12 @@ function checkAdminMenu() {
     if (sbLeads)  sbLeads.style.removeProperty('display');
   }
 
-  // ★ Personal Assistant — disembunyikan sementara (OpenClaw pending Meta setup)
+  // ★ Personal Assistant — tampil untuk agen ke atas (Meta credentials sudah siap)
   const sbPA = document.getElementById('sb-pa');
-  if (sbPA) sbPA.style.display = 'none';
+  if (sbPA) {
+    const paRoles = ['agen', 'admin', 'kantor', 'business_manager', 'principal', 'superadmin'];
+    sbPA.style.display = paRoles.includes(role) ? 'flex' : 'none';
+  }
 
   // ★ WAG Bot — tampil untuk semua role yang boleh akses
   const sbWag = document.getElementById('sb-wag');
@@ -7415,9 +7538,16 @@ async function openProjectDetail(id) {
   const aiScriptBtn = document.getElementById('pd-aiscript-btn');
   if (aiScriptBtn) aiScriptBtn.style.display = '';
 
-  // Seksi PA OpenClaw — disembunyikan sementara (pending Meta setup)
+  // Seksi PA — tampil untuk semua role, tombol IG/FB muncul untuk semua
   const paSection = document.getElementById('pd-pa-section');
-  if (paSection) paSection.style.display = 'none';
+  if (paSection) paSection.style.display = '';
+
+  const igReelsBtn = document.getElementById('pd-ig-reels-btn');
+  const igStoryBtn = document.getElementById('pd-ig-story-btn');
+  const fbPostBtn  = document.getElementById('pd-fb-post-btn');
+  if (igReelsBtn) igReelsBtn.style.display = '';
+  if (igStoryBtn) igStoryBtn.style.display = '';
+  if (fbPostBtn)  fbPostBtn.style.display  = '';
 
   openModal('modal-project-detail');
 }
@@ -10110,6 +10240,8 @@ async function openAssetDetail(id) {
     if (shareActs) shareActs.style.display = _cessieLocked ? 'none' : 'grid';
     const flyerBtn = document.getElementById('ad-flyer-btn');
     if (flyerBtn) flyerBtn.style.display = _cessieLocked ? 'none' : 'flex';
+    const adPaSection = document.getElementById('ad-pa-section');
+    if (adPaSection) adPaSection.style.display = _cessieLocked ? 'none' : 'grid';
     const supportBtn = document.getElementById('ad-support-btn');
     if (supportBtn) supportBtn.style.display = _cessieLocked ? 'flex' : 'none';
 
