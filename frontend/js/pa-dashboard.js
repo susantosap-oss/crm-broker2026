@@ -1611,7 +1611,8 @@ function openIGPostModal(listingId, type, captionOverride) {
   const asset        = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
   const title        = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
   const caption      = (captionOverride || listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, 2200);
-  const autoPhotoUrl = listing?.Foto_Utama_URL || listing?.Foto_2_URL || project?.Foto_1_URL || project?.Foto_2_URL || asset?.Foto_1_URL || asset?.Foto_2_URL || '';
+  const photos       = _igCollectPhotos(listingId);
+  const hasPhotos    = photos.length > 0;
 
   const typeLabel = type === 'ig_reels' ? 'Instagram Reels' : 'Instagram Story';
   const typeIcon  = type === 'ig_reels' ? '🎬' : '📸';
@@ -1656,18 +1657,22 @@ function openIGPostModal(listingId, type, captionOverride) {
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
             <label style="margin:0">Media <span style="font-size:10px;font-weight:400;color:rgba(255,255,255,0.35)">(opsional)</span></label>
             <div style="display:flex;gap:4px">
-              <button id="ig-tab-url" onclick="_igSwitchTab('url')"
-                style="padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(225,48,108,0.2);border:1px solid rgba(225,48,108,0.4);color:#f472b6">
+              ${hasPhotos ? `
+              <button id="ig-tab-photo" onclick="_igSwitchTab('photo')" style="${_IG_TAB_ON}">
+                🖼️ Foto (${photos.length})
+              </button>` : ''}
+              <button id="ig-tab-url" onclick="_igSwitchTab('url')" style="${hasPhotos ? _IG_TAB_OFF : _IG_TAB_ON}">
                 🔗 URL
               </button>
-              <button id="ig-tab-file" onclick="_igSwitchTab('file')"
-                style="padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)">
+              <button id="ig-tab-file" onclick="_igSwitchTab('file')" style="${_IG_TAB_OFF}">
                 📁 Upload
               </button>
             </div>
           </div>
 
-          <div id="ig-tab-url-content">
+          ${hasPhotos ? _paPhotoGridHtml(photos, 'ig', '#f472b6', '#E1306C') : ''}
+
+          <div id="ig-tab-url-content" style="${hasPhotos ? 'display:none' : ''}">
             <input class="pa-input" id="ig-media-url" type="url"
               placeholder="https://... (video MP4, gambar JPG/PNG, hasil ViGen, dll)">
           </div>
@@ -1684,14 +1689,7 @@ function openIGPostModal(listingId, type, captionOverride) {
           </div>
           <div class="pa-hint" style="margin-top:5px">${mediaHint}</div>
 
-          ${autoPhotoUrl ? `
-          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 10px">
-            <img src="${autoPhotoUrl}" style="width:44px;height:44px;object-fit:cover;border-radius:7px;flex-shrink:0" onerror="this.parentElement.style.display='none'">
-            <div>
-              <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:1px">Foto listing (dipakai otomatis jika media kosong)</div>
-              <div style="font-size:10px;color:rgba(255,255,255,0.25);word-break:break-all;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${autoPhotoUrl}</div>
-            </div>
-          </div>` : `
+          ${hasPhotos ? '' : `
           <div style="margin-top:8px;font-size:11px;color:#f87171;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:8px;padding:7px 10px">
             ⚠️ Foto listing belum tersedia — media wajib diisi manual.
           </div>`}
@@ -1720,24 +1718,71 @@ function openIGPostModal(listingId, type, captionOverride) {
   document.body.appendChild(modal);
 }
 
-function _igSwitchTab(tab) {
-  const urlBtn  = document.getElementById('ig-tab-url');
-  const fileBtn = document.getElementById('ig-tab-file');
-  const urlDiv  = document.getElementById('ig-tab-url-content');
-  const fileDiv = document.getElementById('ig-tab-file-content');
-  if (!urlBtn || !fileBtn) return;
+const _IG_TAB_ON  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(225,48,108,0.2);border:1px solid rgba(225,48,108,0.4);color:#f472b6';
+const _IG_TAB_OFF = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
 
-  if (tab === 'url') {
-    urlBtn.style.cssText  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(225,48,108,0.2);border:1px solid rgba(225,48,108,0.4);color:#f472b6';
-    fileBtn.style.cssText = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
-    urlDiv.style.display  = '';
-    fileDiv.style.display = 'none';
-  } else {
-    fileBtn.style.cssText = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(225,48,108,0.2);border:1px solid rgba(225,48,108,0.4);color:#f472b6';
-    urlBtn.style.cssText  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
-    urlDiv.style.display  = 'none';
-    fileDiv.style.display = '';
+// Kumpulkan semua foto yang sudah ada dari listing / project / asset (unik, urut)
+function _igCollectPhotos(listingId) {
+  const ls  = (window._allListings  || []).find(l => l.ID === listingId);
+  const pj  = (window._projectsData || []).find(p => p.ID === listingId);
+  const ast = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+  const urls = [];
+  if (ls) {
+    urls.push(ls.Foto_Utama_URL, ls.Foto_2_URL, ls.Foto_3_URL);
+    try {
+      const g = typeof ls.Foto_Gallery === 'string' ? JSON.parse(ls.Foto_Gallery || '[]') : (ls.Foto_Gallery || []);
+      if (Array.isArray(g)) urls.push(...g);
+    } catch (_) {}
   }
+  if (pj)  urls.push(pj.Foto_1_URL, pj.Foto_2_URL, pj.Foto_3_URL, pj.Foto_4_URL);
+  if (ast) urls.push(ast.Foto_1_URL, ast.Foto_2_URL, ast.Foto_3_URL);
+  return [...new Set(urls.map(u => (typeof u === 'string' ? u.trim() : '')).filter(u => /^https?:\/\//.test(u)))];
+}
+
+// Thumbnail ringan untuk URL Cloudinary
+function _igThumb(url) {
+  return url.includes('res.cloudinary.com') && url.includes('/upload/')
+    ? url.replace('/upload/', '/upload/c_fill,w_200,h_200,q_auto/')
+    : url;
+}
+
+// Galeri pilih foto — dipakai modal IG (prefix 'ig') & FB (prefix 'fb')
+function _paPhotoGridHtml(photos, prefix, borderColor, checkBg) {
+  const q = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+  return `
+          <div id="${prefix}-tab-photo-content">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+              ${photos.map((u, i) => `
+              <div class="pa-pick-item" data-url="${q(u)}" data-color="${borderColor}" onclick="_paPickPhoto(this,'${prefix}')"
+                style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid ${i === 0 ? borderColor : 'transparent'};background:#131F38">
+                <img src="${q(_igThumb(u))}" loading="lazy"
+                  style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentElement.style.display='none'">
+                <span class="pa-pick-check" style="position:absolute;top:3px;right:3px;background:${checkBg};color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:${i === 0 ? 'flex' : 'none'};align-items:center;justify-content:center">✓</span>
+              </div>`).join('')}
+            </div>
+            <input type="hidden" id="${prefix}-pick-url" value="${q(photos[0])}">
+            <div class="pa-hint" style="margin-top:5px">Klik foto untuk memilih media yang diposting.</div>
+          </div>`;
+}
+
+function _paPickPhoto(el, prefix) {
+  document.querySelectorAll(`#${prefix}-tab-photo-content .pa-pick-item`).forEach(it => {
+    it.style.borderColor = 'transparent';
+    const ck = it.querySelector('.pa-pick-check'); if (ck) ck.style.display = 'none';
+  });
+  el.style.borderColor = el.dataset.color || '#f472b6';
+  const ck = el.querySelector('.pa-pick-check'); if (ck) ck.style.display = 'flex';
+  const inp = document.getElementById(`${prefix}-pick-url`);
+  if (inp) inp.value = el.dataset.url || '';
+}
+
+function _igSwitchTab(tab) {
+  ['photo', 'url', 'file'].forEach(t => {
+    const btn = document.getElementById(`ig-tab-${t}`);
+    const div = document.getElementById(`ig-tab-${t}-content`);
+    if (btn) btn.style.cssText = t === tab ? _IG_TAB_ON : _IG_TAB_OFF;
+    if (div) div.style.display = t === tab ? '' : 'none';
+  });
 }
 
 function _igFileSelected(input) {
@@ -1750,10 +1795,16 @@ function _igFileSelected(input) {
 }
 
 function _igGetMediaInput() {
-  const fileDiv = document.getElementById('ig-tab-file-content');
-  const isFile  = fileDiv && fileDiv.style.display !== 'none';
+  const photoDiv = document.getElementById('ig-tab-photo-content');
+  const fileDiv  = document.getElementById('ig-tab-file-content');
+  const isPhoto  = photoDiv && photoDiv.style.display !== 'none';
+  const isFile   = fileDiv && fileDiv.style.display !== 'none';
 
-  if (isFile) {
+  if (isPhoto) {
+    const url = document.getElementById('ig-pick-url')?.value?.trim();
+    if (!url) return { useListingMedia: true };
+    return { url, mediaType: 'image' };
+  } else if (isFile) {
     const file = document.getElementById('ig-media-file')?.files?.[0];
     if (!file) return { useListingMedia: true }; // kosong → pakai foto listing
     return { file, mediaType: file.type.startsWith('video/') ? 'video' : 'image' };
@@ -2045,7 +2096,9 @@ function _igQueueCountdown(totalSec, nextIdx, total) {
 function openProjectIGPostModal(type) {
   const projectId = window._currentProjectId;
   if (!projectId) { _showPAToast('Tidak ada proyek aktif', 'error'); return; }
-  openIGPostModal(projectId, type);
+  const project = (window._projectsData || []).find(p => p.ID === projectId);
+  const caption = (project && typeof _buildProjectCaption === 'function') ? _buildProjectCaption(project) : undefined;
+  openIGPostModal(projectId, type, caption);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2060,7 +2113,8 @@ function openFBPostModal(listingId, captionOverride) {
   const asset        = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
   const title        = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
   const caption      = (captionOverride || listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, 63206);
-  const autoPhotoUrl = listing?.Foto_Utama_URL || listing?.Foto_2_URL || project?.Foto_1_URL || project?.Foto_2_URL || asset?.Foto_1_URL || asset?.Foto_2_URL || '';
+  const photos       = _igCollectPhotos(listingId);
+  const hasPhotos    = photos.length > 0;
 
   const escapedId      = listingId.replace(/'/g, "\\'");
   const escapedTitle   = title.replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -2098,18 +2152,22 @@ function openFBPostModal(listingId, captionOverride) {
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
             <label style="margin:0">Media <span style="font-size:10px;font-weight:400;color:rgba(255,255,255,0.35)">(opsional)</span></label>
             <div style="display:flex;gap:4px">
-              <button id="fb-tab-url" onclick="_fbSwitchTab('url')"
-                style="padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(66,103,178,0.2);border:1px solid rgba(66,103,178,0.4);color:#7b9fd4">
+              ${hasPhotos ? `
+              <button id="fb-tab-photo" onclick="_fbSwitchTab('photo')" style="${_FB_TAB_ON}">
+                🖼️ Foto (${photos.length})
+              </button>` : ''}
+              <button id="fb-tab-url" onclick="_fbSwitchTab('url')" style="${hasPhotos ? _FB_TAB_OFF : _FB_TAB_ON}">
                 🔗 URL
               </button>
-              <button id="fb-tab-file" onclick="_fbSwitchTab('file')"
-                style="padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)">
+              <button id="fb-tab-file" onclick="_fbSwitchTab('file')" style="${_FB_TAB_OFF}">
                 📁 Upload
               </button>
             </div>
           </div>
 
-          <div id="fb-tab-url-content">
+          ${hasPhotos ? _paPhotoGridHtml(photos, 'fb', '#7b9fd4', '#4267B2') : ''}
+
+          <div id="fb-tab-url-content" style="${hasPhotos ? 'display:none' : ''}">
             <input class="pa-input" id="fb-media-url" type="url"
               placeholder="https://... (gambar JPG/PNG atau video MP4)">
           </div>
@@ -2124,16 +2182,9 @@ function openFBPostModal(listingId, captionOverride) {
               accept="image/jpeg,image/jpg,image/png,image/webp,video/mp4,video/quicktime"
               style="display:none" onchange="_fbFileSelected(this)">
           </div>
-          <div class="pa-hint" style="margin-top:5px">Foto: JPG/PNG · Video: MP4. Jika kosong, foto listing dipakai otomatis.</div>
+          <div class="pa-hint" style="margin-top:5px">Foto: JPG/PNG · Video: MP4.</div>
 
-          ${autoPhotoUrl ? `
-          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 10px">
-            <img src="${autoPhotoUrl}" style="width:44px;height:44px;object-fit:cover;border-radius:7px;flex-shrink:0" onerror="this.parentElement.style.display='none'">
-            <div>
-              <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:1px">Foto listing (dipakai otomatis jika media kosong)</div>
-              <div style="font-size:10px;color:rgba(255,255,255,0.25);word-break:break-all;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${autoPhotoUrl}</div>
-            </div>
-          </div>` : `
+          ${hasPhotos ? '' : `
           <div style="margin-top:8px;font-size:11px;color:#f87171;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:8px;padding:7px 10px">
             ⚠️ Foto listing belum tersedia — media wajib diisi manual.
           </div>`}
@@ -2162,24 +2213,16 @@ function openFBPostModal(listingId, captionOverride) {
   document.body.appendChild(modal);
 }
 
-function _fbSwitchTab(tab) {
-  const urlBtn  = document.getElementById('fb-tab-url');
-  const fileBtn = document.getElementById('fb-tab-file');
-  const urlDiv  = document.getElementById('fb-tab-url-content');
-  const fileDiv = document.getElementById('fb-tab-file-content');
-  if (!urlBtn || !fileBtn) return;
+const _FB_TAB_ON  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(66,103,178,0.2);border:1px solid rgba(66,103,178,0.4);color:#7b9fd4';
+const _FB_TAB_OFF = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
 
-  if (tab === 'url') {
-    urlBtn.style.cssText  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(66,103,178,0.2);border:1px solid rgba(66,103,178,0.4);color:#7b9fd4';
-    fileBtn.style.cssText = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
-    urlDiv.style.display  = '';
-    fileDiv.style.display = 'none';
-  } else {
-    fileBtn.style.cssText = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(66,103,178,0.2);border:1px solid rgba(66,103,178,0.4);color:#7b9fd4';
-    urlBtn.style.cssText  = 'padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:#131F38;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4)';
-    urlDiv.style.display  = 'none';
-    fileDiv.style.display = '';
-  }
+function _fbSwitchTab(tab) {
+  ['photo', 'url', 'file'].forEach(t => {
+    const btn = document.getElementById(`fb-tab-${t}`);
+    const div = document.getElementById(`fb-tab-${t}-content`);
+    if (btn) btn.style.cssText = t === tab ? _FB_TAB_ON : _FB_TAB_OFF;
+    if (div) div.style.display = t === tab ? '' : 'none';
+  });
 }
 
 function _fbFileSelected(input) {
@@ -2192,10 +2235,16 @@ function _fbFileSelected(input) {
 }
 
 function _fbGetMediaInput() {
-  const fileDiv = document.getElementById('fb-tab-file-content');
-  const isFile  = fileDiv && fileDiv.style.display !== 'none';
+  const photoDiv = document.getElementById('fb-tab-photo-content');
+  const fileDiv  = document.getElementById('fb-tab-file-content');
+  const isPhoto  = photoDiv && photoDiv.style.display !== 'none';
+  const isFile   = fileDiv && fileDiv.style.display !== 'none';
 
-  if (isFile) {
+  if (isPhoto) {
+    const url = document.getElementById('fb-pick-url')?.value?.trim();
+    if (!url) return { useListingMedia: true };
+    return { url, mediaType: 'image' };
+  } else if (isFile) {
     const file = document.getElementById('fb-media-file')?.files?.[0];
     if (!file) return { useListingMedia: true };
     return { file, mediaType: file.type.startsWith('video/') ? 'video' : 'image' };
@@ -2246,7 +2295,9 @@ function addToFBQueueAndShow(listingId) {
 function openProjectFBPostModal() {
   const projectId = window._currentProjectId;
   if (!projectId) { _showPAToast('Tidak ada proyek aktif', 'error'); return; }
-  openFBPostModal(projectId);
+  const project = (window._projectsData || []).find(p => p.ID === projectId);
+  const caption = (project && typeof _buildProjectCaption === 'function') ? _buildProjectCaption(project) : undefined;
+  openFBPostModal(projectId, caption);
 }
 
 function openProjectWABlastModal() {
@@ -2325,10 +2376,10 @@ async function _loadTodayJobCounts() {
     const today = new Date().toISOString().slice(0, 10);
     const todayJobs = (res.data || []).filter(j => j.created_at?.startsWith(today));
 
-    const counts = { ig_reels: 0, ig_story: 0, wa_blast: 0 };
+    const counts = { ig_reels: 0, ig_story: 0, fb_post: 0, wa_blast: 0 };
     todayJobs.forEach(j => { if (counts[j.type] !== undefined) counts[j.type]++; });
 
-    const limits = { ig_reels: 5, ig_story: 5, wa_blast: 4 };
+    const limits = { ig_reels: 5, ig_story: 5, fb_post: 5, wa_blast: 4 };
     Object.entries(counts).forEach(([type, count]) => {
       const el = document.getElementById(`pa-count-${type}`);
       if (el) {

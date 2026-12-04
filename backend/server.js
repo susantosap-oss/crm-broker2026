@@ -348,6 +348,7 @@ async function migrateHeaders() {
     { sheet: SHEETS.VIGEN_JOBS,     cols: COLUMNS.VIGEN_JOBS },
     { sheet: SHEETS.CAMERA_ROLL,    cols: COLUMNS.CAMERA_ROLL },
     { sheet: SHEETS.ELITE_QUIZ_RESULTS, cols: COLUMNS.ELITE_QUIZ_RESULTS },
+    { sheet: SHEETS.PA_CREDENTIALS, cols: COLUMNS.PA_CREDENTIALS },
   ];
 
   // PROJECTS: enforce exact header (bukan append-only) agar tidak ada kolom duplikat

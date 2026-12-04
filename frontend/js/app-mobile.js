@@ -1268,32 +1268,31 @@ function _buildListingCaption(listing) {
   const lb    = listing.Luas_Bangunan ? `LB ${listing.Luas_Bangunan} m²` : '';
   const kt    = listing.Kamar_Tidur   ? `🛏️ ${listing.Kamar_Tidur} KT`   : '';
   const km    = listing.Kamar_Mandi   ? `🚿 ${listing.Kamar_Mandi} KM`   : '';
-  const specs = [lt, lb, kt, km].filter(Boolean).join('  ·  ');
-  const lokasi = [listing.Kecamatan, listing.Kota].filter(Boolean).join(', ');
+  const kec    = listing.Kecamatan || '';
+  const kotaNm = listing.Kota || '';
+  const lokasi = [kec, kotaNm].filter(Boolean).join(', ');
   const harga  = listing.Harga_Format || (listing.Harga ? formatRupiah(listing.Harga) : '');
   const sertif = listing.Sertifikat || listing.Sertifikat_Tanah || '';
   const namaAgen = STATE.user?.nama || '';
-  const noWa     = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '');
-  const kota     = (listing.Kota || '').toLowerCase().replace(/\s+/g, '');
+  const noWa     = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '').replace(/^0/, '62');
+  const kota     = kotaNm.toLowerCase().replace(/\s+/g, '');
 
-  // A — Attention
-  let c = `🔥 ${tipe} ${trans} — ${lokasi || 'Lokasi Strategis'}!\n`;
+  let c = `🔥 HOT LISTING${kotaNm ? ' ' + kotaNm : ''}! ${tipe} ${trans}${kec ? ' di ' + kec : ''}\n`;
   c += `📌 ${listing.Judul || tipe + ' ' + trans}\n\n`;
+  c += `Siap Transaksi\n\n`;
 
-  // Y — Yang Membedakan (specs & sertifikat)
-  c += `✨ SPESIFIKASI:\n`;
-  if (specs) c += `${specs}\n`;
-  if (sertif) c += `📜 Sertifikat: ${sertif}\n`;
+  const luas  = [lt, lb].filter(Boolean).join(' / ');
+  const kamar = [kt, km].filter(Boolean).join('  |  ');
+  if (luas)   c += `📐 ${luas}\n`;
+  if (kamar)  c += `${kamar}\n`;
+  if (sertif) c += `📜 ${sertif}\n`;
   if (lokasi) c += `📍 ${lokasi}\n`;
   c += '\n';
 
-  // D — Desire
-  c += `💰 Harga: ${harga || 'Hubungi Agen'}\n`;
-  c += `Properti strategis, cocok untuk hunian maupun investasi jangka panjang.\n\n`;
+  c += `💰 Harga: ${harga ? harga + ' (Nego)' : 'Hubungi Agen'}\n\n`;
 
-  // A — Action (CTA)
-  c += `📲 Hubungi ${namaAgen} sekarang:\n`;
-  if (noWa) c += `wa.me/${noWa}\n\n`;
+  c += `Tertarik lihat langsung kondisi unitnya? Konsultasi gratis dan atur jadwal survei bersama ${namaAgen}:`;
+  c += noWa ? ` 👉 wa.me/${noWa}\n\n` : '\n\n';
 
   c += `#properti #${tipe.toLowerCase().replace(/\s+/g,'')} #${trans.toLowerCase()} #${kota} #mansionproperti`;
   return c.trim();
@@ -1303,36 +1302,78 @@ function _buildAssetCaption(asset) {
   const tipe  = asset.Tipe_Properti || 'Properti';
   const lt    = asset.Luas_Tanah    ? `LT ${asset.Luas_Tanah} m²`    : '';
   const lb    = asset.Luas_Bangunan ? `LB ${asset.Luas_Bangunan} m²` : '';
-  const specs = [lt, lb].filter(Boolean).join('  ·  ');
-  const lokasi = [asset.Kecamatan, asset.Kota].filter(Boolean).join(', ');
+  const kec    = asset.Kecamatan || '';
+  const kotaNm = asset.Kota || '';
+  const lokasi = [kec, kotaNm].filter(Boolean).join(', ');
   const harga  = asset.Harga_Limit_Format || '';
-  const hargaPasar = asset.Est_Harga_Pasar_Format || '';
   const namaAgen = STATE.user?.nama || '';
-  const noWa     = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '');
-  const kota     = (asset.Kota || '').toLowerCase().replace(/\s+/g, '');
+  const noWa     = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '').replace(/^0/, '62');
+  const kota     = kotaNm.toLowerCase().replace(/\s+/g, '');
+  let label      = (asset.Label_Asset || '').trim();
+  if (label === 'Cassie') label = 'Cessie';
+  if (!label) label = 'Lelang';
 
-  // A — Attention
-  let c = `🏦 ASET LELANG — Harga Jauh di Bawah Pasaran!\n`;
-  c += `📌 ${asset.Nama_Asset || tipe + ' Lelang'}\n\n`;
+  let c = `🚨 PELUANG CUAN! Aset ${label}${lokasi ? ' di ' + lokasi : ''} — Harga di Bawah Pasar!\n`;
+  c += `📌 ${asset.Nama_Asset || tipe + ' ' + label}\n\n`;
+  c += `Cari aset properti dengan potensi keuntungan pasti? Unit Aset resmi dari Bank ini layak masuk radar investasi Anda.\n\n`;
 
-  // Y — Yang Membedakan (specs, bank, sertifikat)
-  c += `✨ SPESIFIKASI:\n`;
-  if (specs) c += `${specs}\n`;
-  if (asset.Sertifikat) c += `📜 Sertifikat: ${asset.Sertifikat}\n`;
-  if (asset.Bank_Kreditur) c += `🏛️ Bank: ${asset.Bank_Kreditur}\n`;
-  if (lokasi) c += `📍 ${lokasi}\n`;
+  c += `📋 DATA & SPESIFIKASI ASET:\n`;
+  const luas = [lt, lb].filter(Boolean).join('  |  ');
+  if (luas) c += `📐 ${luas}\n`;
+  if (asset.Sertifikat) c += `📜 Dokumen: ${asset.Sertifikat}\n`;
+  c += '\n';
+  if (lokasi) c += `📍 Lokasi: ${lokasi}\n\n`;
+
+  c += `💰 Harga Limit ${harga || 'Hubungi Agen'}\n`;
+  c += `*(Selisih harga sangat menarik untuk capital gain maupun renovasi jual kembali!)*\n\n`;
+
+  c += `Konsultasikan mekanisme pembeliannya dengan menghubungi :\n`;
+  c += `${namaAgen}:\n`;
+  if (noWa) c += `📲 Klik WA: wa.me/${noWa}\n`;
   c += '\n';
 
-  // D — Desire
-  c += `💰 Harga Limit: ${harga || 'Hubungi Agen'}\n`;
-  if (hargaPasar) c += `📈 Est. Nilai Pasar: ${hargaPasar}\n`;
-  c += `Dapatkan properti ini dengan harga lelang — peluang investasi terbaik!\n\n`;
+  c += `#asetlelang #propertilelang #${tipe.toLowerCase().replace(/\s+/g,'')} #${kota} #mansionproperti #lelangbank`;
+  return c.trim();
+}
 
-  // A — Action (CTA)
-  c += `📲 Hubungi ${namaAgen} sekarang:\n`;
-  if (noWa) c += `wa.me/${noWa}\n\n`;
+function _buildProjectCaption(project) {
+  const tipe   = project.Tipe_Properti || 'Hunian';
+  const kec    = project.Kecamatan || '';
+  const kotaNm = project.Kota || '';
+  const lokasi = [kec, kotaNm].filter(Boolean).join(', ');
+  const nama   = project.Nama_Proyek || 'Proyek Baru';
+  const dev    = project.Nama_Developer || '';
+  const harga  = project.Harga_Format || (project.Harga_Mulai && typeof formatRupiah === 'function' ? formatRupiah(project.Harga_Mulai) : '');
+  const bayar  = project.Cara_Bayar || '';
+  const namaAgen = STATE.user?.nama || '';
+  const noWa     = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '').replace(/^0/, '62');
+  const kota     = kotaNm.toLowerCase().replace(/\s+/g, '');
 
-  c += `#asetlelang #propertilelang #${tipe.toLowerCase().replace(/\s+/g,'')} #${kota} #mansionproperti`;
+  // Deskripsi maks ±300 char, potong di akhir kalimat
+  let desk = (project.Deskripsi || '').replace(/\s+\n/g, '\n').trim();
+  if (desk.length > 300) {
+    const cut  = desk.slice(0, 300);
+    const end  = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n'), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+    desk = end > 100 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…';
+  }
+
+  let c = `🏡 Hunian Baru${lokasi ? ' di ' + lokasi : ''}: ${nama}${dev ? ' by ' + dev : ''}!\n\n`;
+  c += `Cari ${tipe} baru dengan desain dan lingkungan ideal?\n`;
+  c += `${nama} hadir menjawab kebutuhan hunian semua orang.\n\n`;
+  if (desk) c += `${desk}\n\n`;
+
+  c += `✨ PENAWARAN KHUSUS DEVELOPER:\n`;
+  c += `▪️ Harga Start: ${harga || 'Hubungi Agen'}\n`;
+  if (bayar)  c += `▪️ Kemudahan Bayar: ${bayar}\n`;
+  if (lokasi) c += `▪️ Kawasan: ${lokasi}\n`;
+  c += '\n';
+
+  c += `Jangan tunggu harga naik! Dapatkan pricelist, simulasi angsuran, & atur jadwal survei show unit bersama kami\n`;
+  c += `${namaAgen}:\n`;
+  if (noWa) c += `👉 wa.me/${noWa}\n`;
+  c += '\n';
+
+  c += `#properti #proyekbaru #${tipe.toLowerCase().replace(/\s+/g,'')}${kota ? ' #' + kota : ''} #rumahbaru #mansionproperti${kota ? ' #hunian' + kota : ''}`;
   return c.trim();
 }
 

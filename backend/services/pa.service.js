@@ -71,10 +71,11 @@ class PAService {
       fonnte_token:       row[15] ? '***' : null,
       ig_graph_user_id:   row[17] || null,           // col R
       ig_graph_token:     row[18] ? '***' : null,    // col S — sembunyikan nilai asli
+      fb_page_id:         row[19] || null,           // col T
     };
   }
 
-  async saveCredentials(agentId, { ig_username, ig_password, wa_number, pa_enabled, zapier_secret, fonnte_token, ig_graph_user_id, ig_graph_token }) {
+  async saveCredentials(agentId, { ig_username, ig_password, wa_number, pa_enabled, zapier_secret, fonnte_token, ig_graph_user_id, ig_graph_token, fb_page_id }) {
     const existing = await this._findCredRow(agentId);
     const now      = new Date().toISOString();
 
@@ -90,6 +91,7 @@ class PAService {
       if (fonnte_token     !== undefined) updates[15] = fonnte_token;
       if (ig_graph_user_id !== undefined) updates[17] = ig_graph_user_id;  // col R
       if (ig_graph_token   !== undefined) updates[18] = ig_graph_token;    // col S
+      if (fb_page_id       !== undefined) updates[19] = String(fb_page_id).trim(); // col T
       updates[9] = now;
 
       await sheetsService.updateRowCells(SHEETS.PA_CREDENTIALS, rowIdx, updates);
@@ -106,6 +108,7 @@ class PAService {
         '',                      // Q: IG_Session_JSON
         ig_graph_user_id || '',  // R: IG_Graph_User_ID
         ig_graph_token   || '',  // S: IG_Graph_Access_Token
+        fb_page_id ? String(fb_page_id).trim() : '', // T: FB_Page_ID
       ];
       await sheetsService.appendRow(SHEETS.PA_CREDENTIALS, newRow);
       return { success: true, message: 'Credentials saved' };
@@ -123,6 +126,7 @@ class PAService {
       fonnte_token:      row.data[15] || '',
       ig_graph_user_id:  row.data[17] || '',  // col R
       ig_graph_token:    row.data[18] || '',  // col S
+      fb_page_id:        row.data[19] || '',  // col T
     };
   }
 
@@ -158,7 +162,7 @@ class PAService {
 
     // Cek daily limit
     const todayCount = await this._getTodayJobCount(agentId, type);
-    const dailyLimit = type.startsWith('ig_') ? 5 : 2; // 5 IG / 2 WA sessions
+    const dailyLimit = (type.startsWith('ig_') || type.startsWith('fb_')) ? 5 : 2; // 5 IG/FB / 2 WA sessions
     if (todayCount >= dailyLimit) {
       throw new Error(`Daily limit reached: ${todayCount}/${dailyLimit} untuk tipe ${type}`);
     }
@@ -193,6 +197,10 @@ class PAService {
       // Fire-and-forget
       this._runWaBlast(jobId, agentId, recipients, message).catch(err =>
         console.error(`[PA] WA Blast job ${jobId} error:`, err.message)
+      );
+    } else if (type === 'fb_post') {
+      this._runFBPost(jobId, agentId, videoUrl, message, listingTitle, creds).catch(err =>
+        console.error(`[PA] FB job ${jobId} error:`, err.message)
       );
     } else {
       // IG jobs — eksekusi via instagram-private-api
@@ -313,6 +321,7 @@ class PAService {
           agent_nama: job[2],
           ig_reels:   0,
           ig_story:   0,
+          fb_post:    0,
           wa_blast:   0,
           total_jobs: 0,
           completed:  0,
@@ -321,6 +330,7 @@ class PAService {
       byAgent[agentId].total_jobs++;
       if (job[3] === 'ig_reels')  byAgent[agentId].ig_reels++;
       if (job[3] === 'ig_story')  byAgent[agentId].ig_story++;
+      if (job[3] === 'fb_post')   byAgent[agentId].fb_post++;
       if (job[3] === 'wa_blast')  byAgent[agentId].wa_blast++;
       if (job[4] === 'completed') byAgent[agentId].completed++;
     }
@@ -683,6 +693,59 @@ class PAService {
     }
   }
 
+  // ═══════════════════════════════════════════════════
+  // FB POST — Facebook Page via Graph API
+  // ═══════════════════════════════════════════════════
+
+  async _runFBPost(jobId, agentId, mediaUrl, caption, listingTitle, creds) {
+    const fbPostService = require('./fb-post.service');
+    const type = 'fb_post';
+
+    await this._updateJobStatus(jobId, 'running');
+    this._broadcast(agentId, {
+      event:   'job_started',
+      job_id:  jobId,
+      type,
+      message: `PA sedang posting ${_typeLabel(type)} untuk "${listingTitle}"...`,
+    });
+
+    try {
+      if (!creds.fb_page_id) {
+        throw new Error('Facebook Page ID belum diisi. Buka PA Settings → Facebook Page ID.');
+      }
+      if (!creds.ig_graph_token) {
+        throw new Error('Access Token belum diisi. Buka PA Settings → Instagram → Graph API (token dipakai juga untuk FB).');
+      }
+
+      console.log(`[PA] FB post — pageId=${creds.fb_page_id} tokenLen=${creds.ig_graph_token.length}`);
+
+      const result = await fbPostService.post({
+        pageId:      creds.fb_page_id,
+        accessToken: creds.ig_graph_token,
+        mediaUrl,
+        caption,
+      });
+
+      await this._updateJobStatus(jobId, 'completed');
+      this._broadcast(agentId, {
+        event:   'job_done',
+        job_id:  jobId,
+        type,
+        message: `✅ ${_typeLabel(type)} berhasil diposting ke Page "${result.page_name}"`,
+      });
+    } catch (e) {
+      const isMetaErr = !!e.response?.data?.error;
+      const errMsg = isMetaErr ? fbPostService.classifyError(e).message : e.message;
+      await this._updateJobStatus(jobId, 'failed', errMsg);
+      this._broadcast(agentId, {
+        event:   'job_failed',
+        job_id:  jobId,
+        type,
+        message: `❌ ${errMsg}`,
+      });
+    }
+  }
+
   async _getIGSession(agentId) {
     try {
       const row = await this._findCredRow(agentId);
@@ -764,7 +827,7 @@ class PAService {
 }
 
 function _typeLabel(type) {
-  const labels = { ig_reels: 'Instagram Reels', ig_story: 'Instagram Story', wa_blast: 'WA Blast' };
+  const labels = { ig_reels: 'Instagram Reels', ig_story: 'Instagram Story', fb_post: 'Facebook Post', wa_blast: 'WA Blast' };
   return labels[type] || type;
 }
 
