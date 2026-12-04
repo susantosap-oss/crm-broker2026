@@ -1205,15 +1205,18 @@ async function openListingDetail(id) {
         <i class="fa-solid fa-microphone-lines" style="margin-right:6px"></i>AI Script (Voice Over / HeyGen)
       </button>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%;margin-top:4px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:4px">
         <button onclick="_openListingIGModal('ig_reels')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
-          🎬 IG Reels
+          🎬 IG Post/Reels
         </button>
         <button onclick="_openListingIGModal('ig_story')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
           📸 IG Story
         </button>
         <button onclick="_openListingFBModal()" style="padding:11px 6px;border-radius:12px;background:rgba(66,103,178,0.1);border:1px solid rgba(66,103,178,0.25);color:#7b9fd4;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
           📘 FB Post
+        </button>
+        <button onclick="_openListingThreadsModal()" style="padding:11px 6px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#e5e7eb;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
+          🧵 Threads
         </button>
       </div>
 
@@ -1375,6 +1378,72 @@ function _buildProjectCaption(project) {
 
   c += `#properti #proyekbaru #${tipe.toLowerCase().replace(/\s+/g,'')}${kota ? ' #' + kota : ''} #rumahbaru #mansionproperti${kota ? ' #hunian' + kota : ''}`;
   return c.trim();
+}
+
+// Caption ringkas Threads (maks 500 karakter, 1 topic tag)
+// kind: 'listing' | 'asset' | 'project'
+function _buildThreadsCaption(kind, o) {
+  const noWa  = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '').replace(/^0/, '62');
+  const kec   = o.Kecamatan || '';
+  const kotaN = o.Kota || '';
+  const lok   = [kec, kotaN].filter(Boolean).join(', ');
+  const tag   = kotaN ? ' #properti' + kotaN.toLowerCase().replace(/\s+/g, '') : ' #properti';
+  const wa    = noWa ? `wa.me/${noWa}` : (STATE.user?.nama || '');
+  const L = [];
+
+  if (kind === 'listing') {
+    const tipe  = o.Tipe_Properti || 'Properti';
+    const trans = o.Status_Transaksi === 'Sewa' ? 'Disewa' : 'Dijual';
+    const harga = o.Harga_Format || (o.Harga ? formatRupiah(o.Harga) : '');
+    const luas  = [o.Luas_Tanah ? `LT ${o.Luas_Tanah} m²` : '', o.Luas_Bangunan ? `LB ${o.Luas_Bangunan} m²` : ''].filter(Boolean).join(' / ');
+    const kamar = [o.Kamar_Tidur ? `🛏️ ${o.Kamar_Tidur} KT` : '', o.Kamar_Mandi ? `🚿 ${o.Kamar_Mandi} KM` : ''].filter(Boolean).join(' · ');
+    const sert  = o.Sertifikat || o.Sertifikat_Tanah || '';
+    L.push(`🔥 ${tipe} ${trans}${lok ? ' di ' + lok : ''}`);
+    if (o.Judul) L.push(`📌 ${o.Judul}`);
+    L.push('');
+    if (luas || kamar) L.push(['📐 ' + luas, kamar].filter(s => s && s !== '📐 ').join(' · '));
+    if (sert) L.push(`📜 ${sert}`);
+    L.push(`💰 ${harga ? harga + ' (Nego)' : 'Hubungi Agen'}`);
+    L.push('', `Survei & info lengkap: ${wa}`);
+  } else if (kind === 'asset') {
+    let label = (o.Label_Asset || '').trim();
+    if (label === 'Cassie') label = 'Cessie';
+    if (!label) label = 'Lelang';
+    const luas = [o.Luas_Tanah ? `LT ${o.Luas_Tanah} m²` : '', o.Luas_Bangunan ? `LB ${o.Luas_Bangunan} m²` : ''].filter(Boolean).join(' | ');
+    L.push(`🚨 Aset ${label}${lok ? ' di ' + lok : ''} — Harga di Bawah Pasar!`);
+    if (o.Nama_Asset) L.push(`📌 ${o.Nama_Asset}`);
+    L.push('');
+    if (luas) L.push(`📐 ${luas}`);
+    if (o.Sertifikat) L.push(`📜 ${o.Sertifikat}`);
+    L.push(`💰 Harga Limit ${o.Harga_Limit_Format || 'Hubungi Agen'}`);
+    L.push('', `Info mekanisme pembelian: ${wa}`);
+  } else {
+    const harga = o.Harga_Format || (o.Harga_Mulai ? formatRupiah(o.Harga_Mulai) : '');
+    L.push(`🏡 ${o.Nama_Proyek || 'Proyek Baru'}${o.Nama_Developer ? ' by ' + o.Nama_Developer : ''}${lok ? ' — ' + lok : ''}`);
+    L.push('');
+    L.push(`${o.Tipe_Properti || 'Hunian'} baru, harga start ${harga || 'hubungi agen'}`);
+    if (o.Cara_Bayar) L.push(`💳 ${o.Cara_Bayar}`);
+    L.push('', `Pricelist & jadwal survei: ${wa}`);
+  }
+
+  let c = L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if ((c + '\n\n' + tag.trim()).length <= 500) c += '\n\n' + tag.trim();
+  return c.slice(0, 500);
+}
+
+function _openListingThreadsModal() {
+  const id = window._currentListingId;
+  if (!id) { showToast('Data listing tidak aktif', 'error'); return; }
+  const listing = _allListings.find(l => l.ID === id);
+  const caption = listing ? _buildThreadsCaption('listing', listing) : '';
+  if (typeof openIGPostModal === 'function') openIGPostModal(id, 'threads_post', caption);
+}
+
+function _openAssetThreadsModal() {
+  if (!_currentAsset) { showToast('Data aset tidak aktif', 'error'); return; }
+  window._currentPAAsset = _currentAsset;
+  const caption = _buildThreadsCaption('asset', _currentAsset);
+  if (typeof openIGPostModal === 'function') openIGPostModal(_currentAsset.ID, 'threads_post', caption);
 }
 
 function _openListingIGModal(type) {
@@ -7589,6 +7658,8 @@ async function openProjectDetail(id) {
   if (igReelsBtn) igReelsBtn.style.display = '';
   if (igStoryBtn) igStoryBtn.style.display = '';
   if (fbPostBtn)  fbPostBtn.style.display  = '';
+  const threadsBtn = document.getElementById('pd-threads-btn');
+  if (threadsBtn) threadsBtn.style.display = '';
 
   openModal('modal-project-detail');
 }

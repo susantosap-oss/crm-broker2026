@@ -4315,6 +4315,12 @@
             <button id="pd-ig-story-btn" onclick="openProjectIGPostModal('ig_story')" style="display:none;padding:11px 4px;border-radius:12px;background:rgba(225,48,108,0.12);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:11px;font-weight:600;cursor:pointer;line-height:1.3">
               <div style="font-size:16px;margin-bottom:3px">📸</div>IG Story
             </button>
+            <button id="pd-fb-post-btn" onclick="openProjectFBPostModal()" style="display:none;padding:11px 4px;border-radius:12px;background:rgba(66,103,178,0.12);border:1px solid rgba(66,103,178,0.25);color:#7b9fd4;font-size:11px;font-weight:600;cursor:pointer;line-height:1.3">
+              <div style="font-size:16px;margin-bottom:3px">📘</div>FB Post
+            </button>
+            <button id="pd-threads-btn" onclick="openProjectThreadsModal()" style="display:none;padding:11px 4px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#e5e7eb;font-size:11px;font-weight:600;cursor:pointer;line-height:1.3">
+              <div style="font-size:16px;margin-bottom:3px">🧵</div>Threads
+            </button>
           </div>
         </div>
 
@@ -6583,6 +6589,25 @@ async function saveApraisalResult(type) {
           <button onclick="openAssetContent()"
             style="background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.25);color:#a78bfa;padding:12px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px">
             <i class="fa-solid fa-wand-magic-sparkles"></i> Konten
+          </button>
+        </div>
+        <!-- PA Sosmed (IG/FB/Threads) — disembunyikan utk Cessie read-only -->
+        <div id="ad-pa-section" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+          <button onclick="_openAssetIGModal('ig_reels')"
+            style="background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;padding:11px 6px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer">
+            🎬 IG Post/Reels
+          </button>
+          <button onclick="_openAssetIGModal('ig_story')"
+            style="background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;padding:11px 6px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer">
+            📸 IG Story
+          </button>
+          <button onclick="_openAssetFBModal()"
+            style="background:rgba(66,103,178,0.1);border:1px solid rgba(66,103,178,0.25);color:#7b9fd4;padding:11px 6px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer">
+            📘 FB Post
+          </button>
+          <button onclick="_openAssetThreadsModal()"
+            style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#e5e7eb;padding:11px 6px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer">
+            🧵 Threads
           </button>
         </div>
         <button id="ad-flyer-btn" onclick="openFlyerModal('asset')"

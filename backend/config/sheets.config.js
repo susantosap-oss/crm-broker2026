@@ -446,6 +446,8 @@ const COLUMNS = {
     'IG_Graph_User_ID',      // R  Instagram User ID untuk Graph API
     'IG_Graph_Access_Token', // S  Long-lived Page Access Token (60 hari)
     'FB_Page_ID',            // T  Facebook Page ID (token sama dengan IG Graph)
+    'Threads_User_ID',       // U  Threads User ID (opsional, auto-resolve via /me)
+    'Threads_Access_Token',  // V  Long-lived Threads token (60 hari)
   ],
 
   // ★ PA_JOBS — Tracking semua job OpenClaw

@@ -29,12 +29,45 @@ class IGPostService {
    * @param {string} opts.mediaUrl      — URL media (Cloudinary)
    * @param {string} opts.caption
    */
-  async post({ igUserId, accessToken, type, mediaUrl, caption }) {
+  async post({ igUserId, accessToken, type, mediaUrl, mediaUrls, caption }) {
     if (type === 'ig_story') {
-      return this._postStory(igUserId, accessToken, mediaUrl);
+      return this._postStory(igUserId, accessToken, mediaUrl || mediaUrls?.[0]);
     }
-    // ig_reels
-    return this._postReels(igUserId, accessToken, mediaUrl, caption);
+    // ig_reels — >1 media → carousel (feed post geser-geser, maks 10)
+    if (Array.isArray(mediaUrls) && mediaUrls.length > 1) {
+      return this._postCarousel(igUserId, accessToken, mediaUrls.slice(0, 10), caption);
+    }
+    return this._postReels(igUserId, accessToken, mediaUrl || mediaUrls?.[0], caption);
+  }
+
+  // Carousel: 1 container per item (is_carousel_item) → container CAROUSEL → publish
+  async _postCarousel(igUserId, accessToken, mediaUrls, caption) {
+    const childIds = [];
+    for (const url of mediaUrls) {
+      const isVideo = this._isVideo(url);
+      const params  = { access_token: accessToken, is_carousel_item: true };
+      if (isVideo) { params.media_type = 'VIDEO'; params.video_url = url; }
+      else         { params.image_url  = this._toIGSafeUrl(url); }
+
+      const { data } = await axios.post(`${BASE}/${igUserId}/media`, params);
+      if (isVideo) await this._pollUntilFinished(igUserId, accessToken, data.id);
+      else         await this._waitAndCheckImage(igUserId, accessToken, data.id);
+      childIds.push(data.id);
+    }
+
+    const { data: parent } = await axios.post(`${BASE}/${igUserId}/media`, {
+      access_token: accessToken,
+      media_type:   'CAROUSEL',
+      children:     childIds.join(','),
+      caption:      caption || '',
+    });
+    await this._waitAndCheckImage(igUserId, accessToken, parent.id);
+
+    await axios.post(`${BASE}/${igUserId}/media_publish`, {
+      creation_id:  parent.id,
+      access_token: accessToken,
+    });
+    return { success: true, count: childIds.length };
   }
 
   // Normalkan URL Cloudinary untuk Instagram: crop ke 4:5 (portrait feed) 1080px

@@ -55,9 +55,9 @@ router.get('/credentials', authenticate, async (req, res) => {
 // POST /pa/credentials — simpan/update kredensial
 router.post('/credentials', authenticate, async (req, res) => {
   try {
-    const { ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token, fb_page_id } = req.body;
+    const { ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token, fb_page_id, threads_user_id, threads_token } = req.body;
     const result = await paService.saveCredentials(req.user.id, {
-      ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token, fb_page_id
+      ig_username, ig_password, wa_number, pa_enabled, fonnte_token, ig_graph_user_id, ig_graph_token, fb_page_id, threads_user_id, threads_token
     });
     res.json(result);
   } catch (e) {
@@ -152,15 +152,20 @@ router.get('/wa/groups', authenticate, async (req, res) => {
 // POST /pa/trigger — trigger job baru
 router.post('/trigger', authenticate, async (req, res) => {
   try {
-    const { type, listing_id, video_url, recipients, session_number, message_template, caption_override, sessions } = req.body;
+    const { type, listing_id, video_url, media_urls, recipients, session_number, message_template, caption_override, sessions } = req.body;
 
-    if (!type || !['ig_reels', 'ig_story', 'fb_post', 'wa_blast'].includes(type)) {
-      return res.status(400).json({ success: false, message: 'type harus: ig_reels|ig_story|fb_post|wa_blast' });
+    if (!type || !['ig_reels', 'ig_story', 'fb_post', 'threads_post', 'wa_blast'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'type harus: ig_reels|ig_story|fb_post|threads_post|wa_blast' });
     }
+
+    // Multi-foto (carousel IG / album FB / carousel Threads) — maks 10 URL http(s)
+    const mediaUrls = Array.isArray(media_urls)
+      ? media_urls.filter(u => typeof u === 'string' && /^https?:\/\//.test(u.trim())).map(u => u.trim()).slice(0, 10)
+      : [];
 
     // Ambil judul + foto listing (secondary) / project (primary) / asset (lelang)
     let listingTitle  = listing_id || '';
-    let autoMediaUrl  = video_url  || '';
+    let autoMediaUrl  = video_url  || mediaUrls[0] || '';
 
     if (listing_id) {
       // Coba LISTING sheet dulu
@@ -257,6 +262,7 @@ router.post('/trigger', authenticate, async (req, res) => {
       listingId:       listing_id,
       listingTitle,
       videoUrl:        autoMediaUrl,
+      mediaUrls:       mediaUrls.length > 1 ? mediaUrls : undefined,
       recipients,
       sessionNumber:   session_number || 1,
       triggeredBy:     req.user.id,

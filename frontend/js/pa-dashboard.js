@@ -17,6 +17,7 @@ const PA_TYPES = {
   ig_reels: { label: 'Instagram Reels', icon: '🎬' },
   ig_story: { label: 'Instagram Story', icon: '📸' },
   fb_post:  { label: 'Facebook Post',   icon: '📘' },
+  threads_post: { label: 'Threads Post', icon: '🧵' },
   wa_blast: { label: 'WA Blast',        icon: '📲' },
 };
 
@@ -259,6 +260,32 @@ async function openPACredentialsSidebar() {
           </div>
         </div>
 
+        <!-- Section Threads -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.15);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:13px;font-weight:600;color:#fff">🧵 Threads</span>
+            <span style="font-size:10px;padding:2px 8px;border-radius:8px;font-weight:600;
+              ${creds?.threads_token ? 'background:rgba(255,255,255,0.12);color:#e5e7eb' : 'background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.3)'}">
+              ${creds?.threads_token ? '✅ Terpasang' : '⚪ Belum'}
+            </span>
+          </div>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px">
+            <div>
+              <label class="form-label">Threads Access Token</label>
+              <input class="form-input" id="pa-threads-token" type="password"
+                placeholder="${creds?.threads_token ? '••••••• (sudah tersimpan)' : 'Paste long-lived Threads token di sini'}"
+                autocomplete="new-password">
+              <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:4px 0 0">Token dari Meta Developer → use case Threads (izin threads_basic + threads_content_publish). Berlaku 60 hari.</p>
+            </div>
+            <div>
+              <label class="form-label">Threads User ID <span style="font-weight:400;color:rgba(255,255,255,0.35)">(opsional)</span></label>
+              <input class="form-input" id="pa-threads-user-id" type="text"
+                placeholder="kosongkan — otomatis dari token"
+                value="${creds?.threads_user_id || ''}" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
         <!-- Section WA -->
         <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
           <div>
@@ -304,6 +331,7 @@ async function openPACredentialsSidebar() {
             <div class="pa-limit-card"><span class="pa-limit-icon">🎬</span><span class="pa-limit-label">IG Reels</span><span class="pa-limit-count" id="pa-count-ig_reels">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">📸</span><span class="pa-limit-label">IG Story</span><span class="pa-limit-count" id="pa-count-ig_story">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">📘</span><span class="pa-limit-label">FB Post</span><span class="pa-limit-count" id="pa-count-fb_post">-/5</span></div>
+            <div class="pa-limit-card"><span class="pa-limit-icon">🧵</span><span class="pa-limit-label">Threads</span><span class="pa-limit-count" id="pa-count-threads_post">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">📲</span><span class="pa-limit-label">WA Blast</span><span class="pa-limit-count" id="pa-count-wa_blast">-/4</span></div>
           </div>
         </div>
@@ -634,6 +662,8 @@ async function savePACredentials() {
   const igGraphUid    = document.getElementById('pa-ig-graph-uid')?.value?.trim();
   const igGraphToken  = document.getElementById('pa-ig-graph-token')?.value?.trim();
   const fbPageId      = document.getElementById('pa-fb-page-id')?.value?.trim();
+  const threadsToken  = document.getElementById('pa-threads-token')?.value?.trim();
+  const threadsUserId = document.getElementById('pa-threads-user-id')?.value?.trim();
 
   const body = { pa_enabled: paEnabled };
   if (igUsername)   body.ig_username       = igUsername;
@@ -643,13 +673,15 @@ async function savePACredentials() {
   if (igGraphUid)   body.ig_graph_user_id  = igGraphUid;
   if (igGraphToken) body.ig_graph_token    = igGraphToken;
   if (fbPageId)     body.fb_page_id        = fbPageId;
+  if (threadsToken) body.threads_token     = threadsToken;
+  if (threadsUserId !== undefined) body.threads_user_id = threadsUserId;
 
   try {
     await window.API.post('/pa/credentials', body);
     _showPAToast('✅ Pengaturan PA disimpan', 'success');
 
     // Clear sensitive fields setelah disimpan
-    ['pa-ig-password', 'pa-fonnte-token', 'pa-ig-graph-token'].forEach(id => {
+    ['pa-ig-password', 'pa-fonnte-token', 'pa-ig-graph-token', 'pa-threads-token'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
@@ -1610,15 +1642,20 @@ function openIGPostModal(listingId, type, captionOverride) {
   const project      = (window._projectsData || []).find(p => p.ID === listingId);
   const asset        = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
   const title        = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
-  const caption      = (captionOverride || listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, 2200);
+  const isThreads    = type === 'threads_post';
+  const maxCaption   = isThreads ? 500 : 2200;
+  const caption      = (captionOverride || listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, maxCaption);
   const photos       = _igCollectPhotos(listingId);
   const hasPhotos    = photos.length > 0;
+  const multiPhoto   = type !== 'ig_story'; // Story tidak mendukung carousel
 
-  const typeLabel = type === 'ig_reels' ? 'Instagram Reels' : 'Instagram Story';
-  const typeIcon  = type === 'ig_reels' ? '🎬' : '📸';
-  const mediaHint = type === 'ig_story'
-    ? 'Story: video ≤15 dtk (9:16) · atau gambar JPG/PNG (rasio 9:16 optimal)'
-    : 'Reels: video MP4 ≤90 dtk (9:16) · gambar juga didukung';
+  const typeLabel = isThreads ? 'Threads' : type === 'ig_reels' ? 'Instagram Post / Reels' : 'Instagram Story';
+  const typeIcon  = isThreads ? '🧵' : type === 'ig_reels' ? '🎬' : '📸';
+  const mediaHint = isThreads
+    ? 'Threads: foto JPG/PNG (1–10, carousel) · video MP4 ≤5 menit'
+    : type === 'ig_story'
+      ? 'Story: video ≤15 dtk (9:16) · atau gambar JPG/PNG (rasio 9:16 optimal)'
+      : 'Foto 1 → post feed · 2–10 foto → carousel · video MP4 ≤90 dtk → Reels';
 
   const escapedId    = listingId.replace(/'/g, "\\'");
   const escapedType  = type.replace(/'/g, "\\'");
@@ -1670,7 +1707,7 @@ function openIGPostModal(listingId, type, captionOverride) {
             </div>
           </div>
 
-          ${hasPhotos ? _paPhotoGridHtml(photos, 'ig', '#f472b6', '#E1306C') : ''}
+          ${hasPhotos ? _paPhotoGridHtml(photos, 'ig', '#f472b6', '#E1306C', multiPhoto) : ''}
 
           <div id="ig-tab-url-content" style="${hasPhotos ? 'display:none' : ''}">
             <input class="pa-input" id="ig-media-url" type="url"
@@ -1696,10 +1733,11 @@ function openIGPostModal(listingId, type, captionOverride) {
         </div>
 
         <div class="pa-form-group">
-          <label>Caption Instagram</label>
-          <textarea class="pa-textarea" id="ig-caption-input" rows="4"
+          <label>Caption ${isThreads ? 'Threads' : 'Instagram'}</label>
+          <textarea class="pa-textarea" id="ig-caption-input" rows="4" maxlength="${maxCaption}"
+            oninput="_paCaptionCount(this, ${maxCaption})"
             placeholder="Caption, hashtag, emoji...">${escapedCaption}</textarea>
-          <div class="pa-hint">Maks 2.200 karakter.</div>
+          <div class="pa-hint" id="ig-caption-count">${caption.length} / ${maxCaption.toLocaleString('id-ID')} karakter</div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -1746,34 +1784,82 @@ function _igThumb(url) {
     : url;
 }
 
-// Galeri pilih foto — dipakai modal IG (prefix 'ig') & FB (prefix 'fb')
-function _paPhotoGridHtml(photos, prefix, borderColor, checkBg) {
+// Galeri pilih foto — dipakai modal IG/Threads (prefix 'ig') & FB (prefix 'fb')
+// multi=true → bisa pilih 2–10 foto (carousel/album); urutan = urutan klik
+function _paPhotoGridHtml(photos, prefix, borderColor, checkBg, multi) {
   const q = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   return `
-          <div id="${prefix}-tab-photo-content">
+          <div id="${prefix}-tab-photo-content" data-multi="${multi ? '1' : ''}">
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
               ${photos.map((u, i) => `
               <div class="pa-pick-item" data-url="${q(u)}" data-color="${borderColor}" onclick="_paPickPhoto(this,'${prefix}')"
                 style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid ${i === 0 ? borderColor : 'transparent'};background:#131F38">
                 <img src="${q(_igThumb(u))}" loading="lazy"
                   style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentElement.style.display='none'">
-                <span class="pa-pick-check" style="position:absolute;top:3px;right:3px;background:${checkBg};color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:${i === 0 ? 'flex' : 'none'};align-items:center;justify-content:center">✓</span>
+                <span class="pa-pick-check" style="position:absolute;top:3px;right:3px;background:${checkBg};color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;display:${i === 0 ? 'flex' : 'none'};align-items:center;justify-content:center">${multi ? '1' : '✓'}</span>
               </div>`).join('')}
             </div>
-            <input type="hidden" id="${prefix}-pick-url" value="${q(photos[0])}">
-            <div class="pa-hint" style="margin-top:5px">Klik foto untuk memilih media yang diposting.</div>
+            <input type="hidden" id="${prefix}-pick-urls" value="${q(JSON.stringify([photos[0]]))}">
+            <div class="pa-hint" id="${prefix}-pick-hint" style="margin-top:5px">${multi
+              ? 'Klik foto untuk memilih. Pilih 2–10 foto → otomatis jadi <strong>carousel</strong> (urutan sesuai nomor).'
+              : 'Klik foto untuk memilih media yang diposting.'}</div>
           </div>`;
 }
 
 function _paPickPhoto(el, prefix) {
-  document.querySelectorAll(`#${prefix}-tab-photo-content .pa-pick-item`).forEach(it => {
-    it.style.borderColor = 'transparent';
-    const ck = it.querySelector('.pa-pick-check'); if (ck) ck.style.display = 'none';
+  const wrap  = document.getElementById(`${prefix}-tab-photo-content`);
+  const inp   = document.getElementById(`${prefix}-pick-urls`);
+  if (!wrap || !inp) return;
+  const multi = wrap.dataset.multi === '1';
+  const url   = el.dataset.url || '';
+  let sel = [];
+  try { sel = JSON.parse(inp.value || '[]'); } catch (_) {}
+
+  if (multi) {
+    const idx = sel.indexOf(url);
+    if (idx >= 0) {
+      if (sel.length === 1) return;          // minimal 1 foto tetap terpilih
+      sel.splice(idx, 1);
+    } else {
+      if (sel.length >= 10) { _showPAToast('Maksimal 10 foto per carousel', 'error'); return; }
+      sel.push(url);
+    }
+  } else {
+    sel = [url];
+  }
+  inp.value = JSON.stringify(sel);
+
+  wrap.querySelectorAll('.pa-pick-item').forEach(it => {
+    const pos = sel.indexOf(it.dataset.url);
+    const ck  = it.querySelector('.pa-pick-check');
+    it.style.borderColor = pos >= 0 ? (it.dataset.color || '#f472b6') : 'transparent';
+    if (ck) { ck.style.display = pos >= 0 ? 'flex' : 'none'; ck.textContent = multi ? String(pos + 1) : '✓'; }
   });
-  el.style.borderColor = el.dataset.color || '#f472b6';
-  const ck = el.querySelector('.pa-pick-check'); if (ck) ck.style.display = 'flex';
-  const inp = document.getElementById(`${prefix}-pick-url`);
-  if (inp) inp.value = el.dataset.url || '';
+  const hint = document.getElementById(`${prefix}-pick-hint`);
+  if (hint && multi) {
+    hint.innerHTML = sel.length > 1
+      ? `<strong>${sel.length} foto dipilih</strong> → diposting sebagai carousel (urutan sesuai nomor).`
+      : 'Klik foto untuk memilih. Pilih 2–10 foto → otomatis jadi <strong>carousel</strong> (urutan sesuai nomor).';
+  }
+}
+
+// Baca pilihan foto dari galeri → { url, urls?, mediaType } atau null
+function _paReadPickedPhotos(prefix) {
+  let sel = [];
+  try { sel = JSON.parse(document.getElementById(`${prefix}-pick-urls`)?.value || '[]'); } catch (_) {}
+  sel = sel.filter(Boolean);
+  if (!sel.length) return null;
+  return sel.length > 1
+    ? { url: sel[0], urls: sel, mediaType: 'image' }
+    : { url: sel[0], mediaType: 'image' };
+}
+
+function _paCaptionCount(el, max) {
+  const c = document.getElementById('ig-caption-count');
+  if (c) {
+    c.textContent = `${el.value.length} / ${max.toLocaleString('id-ID')} karakter`;
+    c.style.color = el.value.length >= max ? '#f87171' : '';
+  }
 }
 
 function _igSwitchTab(tab) {
@@ -1801,9 +1887,7 @@ function _igGetMediaInput() {
   const isFile   = fileDiv && fileDiv.style.display !== 'none';
 
   if (isPhoto) {
-    const url = document.getElementById('ig-pick-url')?.value?.trim();
-    if (!url) return { useListingMedia: true };
-    return { url, mediaType: 'image' };
+    return _paReadPickedPhotos('ig') || { useListingMedia: true };
   } else if (isFile) {
     const file = document.getElementById('ig-media-file')?.files?.[0];
     if (!file) return { useListingMedia: true }; // kosong → pakai foto listing
@@ -1885,6 +1969,8 @@ function _showIGQueuePanel() {
     const isFile = !!q.file;
     const mediaLabel = q.useListingMedia
       ? '🖼️ foto listing (otomatis)'
+      : q.urls?.length > 1
+        ? `🖼️ carousel ${q.urls.length} foto`
       : q.mediaType === 'video'
         ? (isFile ? '🎥 video (lokal)' : '🎥 video (URL)')
         : (isFile ? '🖼️ gambar (lokal)' : '🖼️ gambar (URL)');
@@ -1999,6 +2085,7 @@ async function submitIGQueue() {
         type:             item.type,
         listing_id:       item.listingId,
         video_url:        mediaUrl,
+        media_urls:       item.urls?.length > 1 ? item.urls : undefined,
         media_type:       mediaType,
         caption_override: item.caption || undefined,
       });
@@ -2165,7 +2252,7 @@ function openFBPostModal(listingId, captionOverride) {
             </div>
           </div>
 
-          ${hasPhotos ? _paPhotoGridHtml(photos, 'fb', '#7b9fd4', '#4267B2') : ''}
+          ${hasPhotos ? _paPhotoGridHtml(photos, 'fb', '#7b9fd4', '#4267B2', true) : ''}
 
           <div id="fb-tab-url-content" style="${hasPhotos ? 'display:none' : ''}">
             <input class="pa-input" id="fb-media-url" type="url"
@@ -2241,9 +2328,7 @@ function _fbGetMediaInput() {
   const isFile   = fileDiv && fileDiv.style.display !== 'none';
 
   if (isPhoto) {
-    const url = document.getElementById('fb-pick-url')?.value?.trim();
-    if (!url) return { useListingMedia: true };
-    return { url, mediaType: 'image' };
+    return _paReadPickedPhotos('fb') || { useListingMedia: true };
   } else if (isFile) {
     const file = document.getElementById('fb-media-file')?.files?.[0];
     if (!file) return { useListingMedia: true };
@@ -2290,6 +2375,14 @@ function addToFBQueueAndShow(listingId) {
   document.getElementById('pa-fb-modal')?.remove();
   _renderIGQueueBadge();
   _showIGQueuePanel();
+}
+
+function openProjectThreadsModal() {
+  const projectId = window._currentProjectId;
+  if (!projectId) { _showPAToast('Tidak ada proyek aktif', 'error'); return; }
+  const project = (window._projectsData || []).find(p => p.ID === projectId);
+  const caption = (project && typeof _buildThreadsCaption === 'function') ? _buildThreadsCaption('project', project) : undefined;
+  openIGPostModal(projectId, 'threads_post', caption);
 }
 
 function openProjectFBPostModal() {
@@ -2376,10 +2469,10 @@ async function _loadTodayJobCounts() {
     const today = new Date().toISOString().slice(0, 10);
     const todayJobs = (res.data || []).filter(j => j.created_at?.startsWith(today));
 
-    const counts = { ig_reels: 0, ig_story: 0, fb_post: 0, wa_blast: 0 };
+    const counts = { ig_reels: 0, ig_story: 0, fb_post: 0, threads_post: 0, wa_blast: 0 };
     todayJobs.forEach(j => { if (counts[j.type] !== undefined) counts[j.type]++; });
 
-    const limits = { ig_reels: 5, ig_story: 5, fb_post: 5, wa_blast: 4 };
+    const limits = { ig_reels: 5, ig_story: 5, fb_post: 5, threads_post: 5, wa_blast: 4 };
     Object.entries(counts).forEach(([type, count]) => {
       const el = document.getElementById(`pa-count-${type}`);
       if (el) {
@@ -2596,3 +2689,4 @@ window.addToFBQueueAndShow     = addToFBQueueAndShow;
 window.openProjectWABlastModal = openProjectWABlastModal;
 window.openProjectIGPostModal  = openProjectIGPostModal;
 window.openProjectFBPostModal  = openProjectFBPostModal;
+window.openProjectThreadsModal = openProjectThreadsModal;

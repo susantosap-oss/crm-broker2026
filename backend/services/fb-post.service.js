@@ -30,8 +30,24 @@ class FBPostService {
    * @param {string} opts.caption
    * @returns {{ success: true, page_name: string, post_id: string }}
    */
-  async post({ pageId, accessToken, mediaUrl, caption }) {
+  async post({ pageId, accessToken, mediaUrl, mediaUrls, caption }) {
     const { token, name } = await this._resolvePageToken(pageId, accessToken);
+
+    // Multi-foto (album dalam 1 post): upload unpublished → POST /feed attached_media
+    const photos = (Array.isArray(mediaUrls) ? mediaUrls : []).filter(u => !this._isVideo(u)).slice(0, 10);
+    if (photos.length > 1) {
+      const params = { message: caption || '', access_token: token };
+      for (let i = 0; i < photos.length; i++) {
+        const { data } = await axios.post(`${BASE}/${pageId}/photos`, null, {
+          params: { url: this._toFBSafeUrl(photos[i]), published: false, access_token: token },
+          timeout: 60_000,
+        });
+        params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: data.id });
+      }
+      const { data } = await axios.post(`${BASE}/${pageId}/feed`, null, { params, timeout: 60_000 });
+      return { success: true, page_name: name, post_id: data.id, count: photos.length };
+    }
+    mediaUrl = mediaUrl || mediaUrls?.[0];
 
     if (this._isVideo(mediaUrl)) {
       const { data } = await axios.post(`${BASE}/${pageId}/videos`, null, {
