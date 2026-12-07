@@ -227,13 +227,14 @@ class WagAutopostService {
         const hasKat   = hasTipe && VALID_KATS.has(r[5]);
         const kategori = hasKat ? r[5] : 'internal';
         return {
-          id:      r[0],
-          jid:     r[1],
-          nama:    r[2],
-          aktif:   r[3] === 'TRUE',
+          id:         r[0],
+          jid:        r[1],
+          nama:       r[2],
+          aktif:      r[3] === 'TRUE',
           tipe,
           kategori,
-          created: hasKat ? r[6] : (hasTipe ? r[5] : r[4]),
+          kotaFilter: hasKat ? (r[7] || '') : '',
+          created:    hasKat ? r[6] : (hasTipe ? r[5] : r[4]),
         };
       });
     } catch (e) {
@@ -254,9 +255,10 @@ class WagAutopostService {
       g.jid,
       g.nama,
       g.aktif ? 'TRUE' : 'FALSE',
-      g.tipe     || 'all',
-      g.kategori || 'internal',
+      g.tipe       || 'all',
+      g.kategori   || 'internal',
       new Date().toISOString(),
+      g.kotaFilter || '',
     ]);
     if (newRows.length) await sheetsService.appendRows(SHEETS.WAG_CONFIG, newRows);
     return { success: true, total: newRows.length };
@@ -316,38 +318,48 @@ class WagAutopostService {
     console.log(`[WAG] targetGroups=${targetGroups.length} (tipe=${pick} kategori=${effKategori ?? 'semua'}: [${targetGroups.map(g=>g.nama).join(', ')||'none'}])`);
     if (!targetGroups.length) return { skipped: true, reason: `Tidak ada WAG aktif untuk tipe ${pick}` };
 
-    let item, caption, imageUrl;
-
-    if (pick === 'news') {
-      ({ item, caption, imageUrl } = await this._pickNews());
-    } else if (pick === 'listing') {
-      ({ item, caption, imageUrl } = await this._pickListing());
-    } else {
-      ({ item, caption, imageUrl } = await this._pickAset());
+    // Kelompokkan grup berdasarkan kotaFilter — grup tanpa filter mendapat listing yang sama,
+    // grup dengan filter berbeda masing-masing mendapat pick terpisah sesuai kotanya.
+    const byKota = {};
+    for (const g of targetGroups) {
+      const key = (g.kotaFilter || '').toLowerCase().trim();
+      if (!byKota[key]) byKota[key] = [];
+      byKota[key].push(g);
     }
 
-    if (!item) {
-      // Fallback ke tipe lain (hanya jika bukan forceType, dan bukan news)
-      if (!forceType) {
-        if (pick === 'listing') {
-          ({ item, caption, imageUrl } = await this._pickAset());
-        } else {
-          ({ item, caption, imageUrl } = await this._pickListing());
-        }
+    const results = [];
+    let logItem = null;
+
+    for (const [kotaFilter, groups] of Object.entries(byKota)) {
+      let item, caption, imageUrl;
+
+      if (pick === 'news') {
+        ({ item, caption, imageUrl } = await this._pickNews());
+      } else if (pick === 'listing') {
+        ({ item, caption, imageUrl } = await this._pickListing(kotaFilter));
+        if (!item && !forceType) ({ item, caption, imageUrl } = await this._pickAset());
+      } else {
+        ({ item, caption, imageUrl } = await this._pickAset());
+        if (!item && !forceType) ({ item, caption, imageUrl } = await this._pickListing(kotaFilter));
+      }
+
+      if (!item) {
+        for (const g of groups) results.push({ jid: g.jid, nama: g.nama, status: 'skipped', error: `Tidak ada ${pick} SOP${kotaFilter ? ` (kota: ${kotaFilter})` : ''}` });
+        continue;
+      }
+      if (!logItem) logItem = item;
+
+      for (const group of groups) {
+        const sent = await this._sendToGroup(group, null, imageUrl, caption);
+        results.push(sent);
+        if (sent.status.startsWith('sent')) await new Promise(r => setTimeout(r, 3000));
       }
     }
-    if (!item) return { skipped: true, reason: `Tidak ada ${pick} yang memenuhi SOP` };
 
-    // Kirim ke WAG yang sesuai tipe
-    const results = [];
-    for (const group of targetGroups) {
-      const sent = await this._sendToGroup(group, null, imageUrl, caption);
-      results.push(sent);
-      if (sent.status.startsWith('sent')) await new Promise(r => setTimeout(r, 3000));
-    }
+    if (!logItem) return { skipped: true, reason: `Tidak ada ${pick} yang memenuhi SOP` };
 
     // Log ke sheet WAG_POST_LOG
-    await this._logPost(pick, item, results).catch(() => {});
+    await this._logPost(pick, logItem, results).catch(() => {});
 
     // Upload semua session files setelah kirim (capture sender-keys baru, non-blocking)
     this._uploadSessionToGCS().catch(() => {});
@@ -357,17 +369,22 @@ class WagAutopostService {
 
   // ── Caption builders ─────────────────────────────────────────
 
-  async _pickListing() {
+  async _pickListing(kotaFilter = '') {
     const rows = await sheetsService.getRows(SHEETS.LISTING);
     const cols = COLUMNS.LISTING;
     const idx  = name => cols.indexOf(name);
+
+    const kotaList = kotaFilter
+      ? kotaFilter.toLowerCase().split(',').map(s => s.trim()).filter(Boolean)
+      : [];
 
     // SOP: Status_Listing=Aktif + Foto_Utama_URL + Harga + Agen_ID
     const eligible = (rows || []).filter(r =>
       r[idx('Status_Listing')] === 'Aktif' &&
       r[idx('Foto_Utama_URL')] &&
       r[idx('Harga')] &&
-      r[idx('Agen_ID')]
+      r[idx('Agen_ID')] &&
+      (!kotaList.length || kotaList.some(k => (r[idx('Kota')] || '').toLowerCase().includes(k)))
     );
     if (!eligible.length) return { item: null };
 

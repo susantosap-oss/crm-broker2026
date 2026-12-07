@@ -11904,44 +11904,52 @@ function wagRenderGroupList() {
   const tipeLabel = { listing: 'Listing', aset: 'Aset', all: 'All (Listing+Aset)', all_news: 'All (Listing+Aset+Berita)', news: 'Berita', listing_news: 'Listing+Berita' };
   const katLabel  = { internal: 'Internal', external: 'External' };
   list.innerHTML = _wagState.groups.map(g => {
-    const cfg      = configMap[g.jid];
-    const active   = !!cfg?.aktif;
-    const tipe     = cfg?.tipe     || 'all';
-    const kategori = cfg?.kategori || 'internal';
-    const showKat  = tipe === 'listing' || tipe === 'all' || tipe === 'all_news' || tipe === 'listing_news';
+    const cfg        = configMap[g.jid];
+    const active     = !!cfg?.aktif;
+    const tipe       = cfg?.tipe       || 'all';
+    const kategori   = cfg?.kategori   || 'internal';
+    const kotaFilter = cfg?.kotaFilter || '';
+    const showKat    = tipe === 'listing' || tipe === 'all' || tipe === 'all_news' || tipe === 'listing_news';
     if (readOnly) {
-      const katChip = active && showKat
+      const katChip  = active && showKat
         ? ` · <span style="color:${kategori==='external'?'#f59e0b':'#60a5fa'}">${katLabel[kategori]||kategori}</span>`
+        : '';
+      const kotaChip = active && kotaFilter
+        ? ` · <span style="color:#a78bfa">📍 ${escapeHtml(kotaFilter)}</span>`
         : '';
       return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1829;border:1px solid ${active ? 'rgba(37,211,102,0.25)' : 'rgba(255,255,255,0.08)'};border-radius:10px">
         <span style="width:8px;height:8px;border-radius:50%;background:${active ? '#25D366' : '#374151'};flex-shrink:0"></span>
         <div style="flex:1">
           <div style="color:#fff;font-size:13px;font-weight:600">${escapeHtml(g.nama)}</div>
-          <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.anggota} anggota${active ? ` · <span style="color:#25D366">Aktif</span> · <span style="color:#94a3b8">${tipeLabel[tipe]||tipe}</span>${katChip}` : ''}</div>
+          <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.anggota} anggota${active ? ` · <span style="color:#25D366">Aktif</span> · <span style="color:#94a3b8">${tipeLabel[tipe]||tipe}</span>${katChip}${kotaChip}` : ''}</div>
         </div>
       </div>`;
     }
-    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1829;border:1px solid rgba(255,255,255,0.08);border-radius:10px">
-      <input type="checkbox" data-jid="${g.jid}" data-nama="${escapeHtml(g.nama)}" ${active ? 'checked' : ''}
-        style="width:16px;height:16px;accent-color:#25D366;flex-shrink:0">
-      <div style="flex:1;min-width:0">
-        <div style="color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.nama)}</div>
-        <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.anggota} anggota</div>
+    return `<div style="padding:10px 12px;background:#0d1829;border:1px solid rgba(255,255,255,0.08);border-radius:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="checkbox" data-jid="${g.jid}" data-nama="${escapeHtml(g.nama)}" ${active ? 'checked' : ''}
+          style="width:16px;height:16px;accent-color:#25D366;flex-shrink:0">
+        <div style="flex:1;min-width:0">
+          <div style="color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.nama)}</div>
+          <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.anggota} anggota</div>
+        </div>
+        <select data-jid-tipe="${g.jid}" onchange="wagToggleKatSelect(this)"
+          style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0">
+          <option value="all"          ${tipe==='all'?'selected':''}>All (Listing+Aset)</option>
+          <option value="all_news"     ${tipe==='all_news'?'selected':''}>All (Listing+Aset+Berita)</option>
+          <option value="listing"      ${tipe==='listing'?'selected':''}>Listing</option>
+          <option value="aset"         ${tipe==='aset'?'selected':''}>Aset</option>
+          <option value="news"         ${tipe==='news'?'selected':''}>Berita</option>
+          <option value="listing_news" ${tipe==='listing_news'?'selected':''}>Listing+Berita</option>
+        </select>
+        <select data-jid-kat="${g.jid}"
+          style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0;${showKat ? '' : 'display:none'}">
+          <option value="internal" ${kategori==='internal'?'selected':''}>Internal</option>
+          <option value="external" ${kategori==='external'?'selected':''}>External</option>
+        </select>
       </div>
-      <select data-jid-tipe="${g.jid}" onchange="wagToggleKatSelect(this)"
-        style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0">
-        <option value="all"          ${tipe==='all'?'selected':''}>All (Listing+Aset)</option>
-        <option value="all_news"     ${tipe==='all_news'?'selected':''}>All (Listing+Aset+Berita)</option>
-        <option value="listing"      ${tipe==='listing'?'selected':''}>Listing</option>
-        <option value="aset"         ${tipe==='aset'?'selected':''}>Aset</option>
-        <option value="news"         ${tipe==='news'?'selected':''}>Berita</option>
-        <option value="listing_news" ${tipe==='listing_news'?'selected':''}>Listing+Berita</option>
-      </select>
-      <select data-jid-kat="${g.jid}"
-        style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0;${showKat ? '' : 'display:none'}">
-        <option value="internal" ${kategori==='internal'?'selected':''}>Internal</option>
-        <option value="external" ${kategori==='external'?'selected':''}>External</option>
-      </select>
+      <input type="text" data-jid-kota="${g.jid}" value="${escapeHtml(kotaFilter)}" placeholder="Filter kota listing (mis: malang,batu) — kosong = semua"
+        style="width:100%;margin-top:6px;padding:5px 8px;background:#1a2744;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#e2e8f0;font-size:11px;box-sizing:border-box">
     </div>`;
   }).join('');
 }
@@ -11957,42 +11965,50 @@ function wagRenderFromConfig(readOnly = false) {
   const tipeLabel = { listing: 'Listing', aset: 'Aset', all: 'All (Listing+Aset)', all_news: 'All (Listing+Aset+Berita)', news: 'Berita', listing_news: 'Listing+Berita' };
   const katLabel  = { internal: 'Internal', external: 'External' };
   list.innerHTML = cfg.map(g => {
-    const tipe     = g.tipe     || 'all';
-    const kategori = g.kategori || 'internal';
-    const showKat  = tipe === 'listing' || tipe === 'all' || tipe === 'all_news' || tipe === 'listing_news';
+    const tipe       = g.tipe       || 'all';
+    const kategori   = g.kategori   || 'internal';
+    const kotaFilter = g.kotaFilter || '';
+    const showKat    = tipe === 'listing' || tipe === 'all' || tipe === 'all_news' || tipe === 'listing_news';
     if (readOnly) {
-      const katChip = g.aktif && showKat
+      const katChip  = g.aktif && showKat
         ? ` · <span style="color:${kategori==='external'?'#f59e0b':'#60a5fa'}">${katLabel[kategori]||kategori}</span>`
+        : '';
+      const kotaChip = g.aktif && kotaFilter
+        ? ` · <span style="color:#a78bfa">📍 ${escapeHtml(kotaFilter)}</span>`
         : '';
       return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1829;border:1px solid ${g.aktif?'rgba(37,211,102,0.25)':'rgba(255,255,255,0.08)'};border-radius:10px">
         <span style="width:8px;height:8px;border-radius:50%;background:${g.aktif?'#25D366':'#374151'};flex-shrink:0"></span>
         <div style="flex:1">
           <div style="color:#fff;font-size:13px;font-weight:600">${escapeHtml(g.nama||g.jid)}</div>
-          <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.aktif?`<span style="color:#25D366">Aktif</span> · <span style="color:#94a3b8">${tipeLabel[tipe]||tipe}</span>${katChip}`:''}</div>
+          <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.aktif?`<span style="color:#25D366">Aktif</span> · <span style="color:#94a3b8">${tipeLabel[tipe]||tipe}</span>${katChip}${kotaChip}`:''}</div>
         </div>
       </div>`;
     }
-    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1829;border:1px solid rgba(255,255,255,0.08);border-radius:10px">
-      <input type="checkbox" data-jid="${g.jid}" data-nama="${escapeHtml(g.nama||g.jid)}" ${g.aktif?'checked':''}
-        style="width:16px;height:16px;accent-color:#25D366;flex-shrink:0">
-      <div style="flex:1;min-width:0">
-        <div style="color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.nama||g.jid)}</div>
-        <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.jid}</div>
+    return `<div style="padding:10px 12px;background:#0d1829;border:1px solid rgba(255,255,255,0.08);border-radius:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="checkbox" data-jid="${g.jid}" data-nama="${escapeHtml(g.nama||g.jid)}" ${g.aktif?'checked':''}
+          style="width:16px;height:16px;accent-color:#25D366;flex-shrink:0">
+        <div style="flex:1;min-width:0">
+          <div style="color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.nama||g.jid)}</div>
+          <div style="color:rgba(255,255,255,0.35);font-size:11px">${g.jid}</div>
+        </div>
+        <select data-jid-tipe="${g.jid}" onchange="wagToggleKatSelect(this)"
+          style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0">
+          <option value="all"          ${tipe==='all'?'selected':''}>All (Listing+Aset)</option>
+          <option value="all_news"     ${tipe==='all_news'?'selected':''}>All (Listing+Aset+Berita)</option>
+          <option value="listing"      ${tipe==='listing'?'selected':''}>Listing</option>
+          <option value="aset"         ${tipe==='aset'?'selected':''}>Aset</option>
+          <option value="news"         ${tipe==='news'?'selected':''}>Berita</option>
+          <option value="listing_news" ${tipe==='listing_news'?'selected':''}>Listing+Berita</option>
+        </select>
+        <select data-jid-kat="${g.jid}"
+          style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0;${showKat?'':'display:none'}">
+          <option value="internal" ${kategori==='internal'?'selected':''}>Internal</option>
+          <option value="external" ${kategori==='external'?'selected':''}>External</option>
+        </select>
       </div>
-      <select data-jid-tipe="${g.jid}" onchange="wagToggleKatSelect(this)"
-        style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0">
-        <option value="all"          ${tipe==='all'?'selected':''}>All (Listing+Aset)</option>
-        <option value="all_news"     ${tipe==='all_news'?'selected':''}>All (Listing+Aset+Berita)</option>
-        <option value="listing"      ${tipe==='listing'?'selected':''}>Listing</option>
-        <option value="aset"         ${tipe==='aset'?'selected':''}>Aset</option>
-        <option value="news"         ${tipe==='news'?'selected':''}>Berita</option>
-        <option value="listing_news" ${tipe==='listing_news'?'selected':''}>Listing+Berita</option>
-      </select>
-      <select data-jid-kat="${g.jid}"
-        style="background:#1a2744;border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#e2e8f0;font-size:11px;padding:3px 6px;flex-shrink:0;${showKat?'':'display:none'}">
-        <option value="internal" ${kategori==='internal'?'selected':''}>Internal</option>
-        <option value="external" ${kategori==='external'?'selected':''}>External</option>
-      </select>
+      <input type="text" data-jid-kota="${g.jid}" value="${escapeHtml(kotaFilter)}" placeholder="Filter kota listing (mis: malang,batu) — kosong = semua"
+        style="width:100%;margin-top:6px;padding:5px 8px;background:#1a2744;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#e2e8f0;font-size:11px;box-sizing:border-box">
     </div>`;
   }).join('') +
   '<div style="color:rgba(255,255,255,0.3);font-size:10px;margin-top:8px;padding:0 4px">💡 Untuk tambah grup baru, hubungkan via QR/Pairing terlebih dahulu.</div>';
@@ -12031,13 +12047,15 @@ async function wagSaveConfig() {
   checkboxes.forEach(cb => {
     const tipeEl = document.querySelector(`[data-jid-tipe="${cb.dataset.jid}"]`);
     const katEl  = document.querySelector(`[data-jid-kat="${cb.dataset.jid}"]`);
+    const kotaEl = document.querySelector(`[data-jid-kota="${cb.dataset.jid}"]`);
     const tipe   = tipeEl?.value || 'all';
     selected.push({
-      jid:      cb.dataset.jid,
-      nama:     cb.dataset.nama,
-      aktif:    cb.checked,
+      jid:        cb.dataset.jid,
+      nama:       cb.dataset.nama,
+      aktif:      cb.checked,
       tipe,
-      kategori: ['listing', 'all', 'all_news', 'listing_news'].includes(tipe) ? (katEl?.value || 'internal') : 'internal',
+      kategori:   ['listing', 'all', 'all_news', 'listing_news'].includes(tipe) ? (katEl?.value || 'internal') : 'internal',
+      kotaFilter: (kotaEl?.value || '').trim(),
     });
   });
   const aktifCount = selected.filter(g => g.aktif).length;
