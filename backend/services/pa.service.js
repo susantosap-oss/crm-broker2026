@@ -162,7 +162,7 @@ class PAService {
    * Trigger job ke OpenClaw.
    * Kalau ada Cloud Tasks, pakai itu. Fallback ke direct HTTP.
    */
-  async triggerJob({ agentId, agentNama, type, listingId, listingTitle, videoUrl, mediaUrls, recipients, sessionNumber = 1, triggeredBy, messageTemplate }) {
+  async triggerJob({ agentId, agentNama, type, listingId, listingTitle, videoUrl, mediaUrls, recipients, sessionNumber = 1, triggeredBy, messageTemplate, storyOverlayText }) {
     const creds = await this.getDecryptedCredentials(agentId);
     if (!creds || !creds.pa_enabled) {
       throw new Error('PA belum dikonfigurasi atau tidak aktif untuk agen ini');
@@ -216,7 +216,7 @@ class PAService {
       );
     } else {
       // IG jobs — eksekusi via Graph API
-      this._runIGPost(jobId, agentId, type, videoUrl, message, listingTitle, creds, mediaUrls).catch(err =>
+      this._runIGPost(jobId, agentId, type, videoUrl, message, listingTitle, creds, mediaUrls, storyOverlayText).catch(err =>
         console.error(`[PA] IG job ${jobId} error:`, err.message)
       );
     }
@@ -655,7 +655,7 @@ class PAService {
   // IG POST — instagram-private-api
   // ═══════════════════════════════════════════════════
 
-  async _runIGPost(jobId, agentId, type, mediaUrl, caption, listingTitle, creds, mediaUrls) {
+  async _runIGPost(jobId, agentId, type, mediaUrl, caption, listingTitle, creds, mediaUrls, captionOverlay) {
     const igPostService = require('./ig-post.service');
 
     await this._updateJobStatus(jobId, 'running');
@@ -674,12 +674,13 @@ class PAService {
       console.log(`[PA] IG post — igUserId=${creds.ig_graph_user_id} tokenLen=${creds.ig_graph_token.length} type=${type}`);
 
       const result = await igPostService.post({
-        igUserId:    creds.ig_graph_user_id,
-        accessToken: creds.ig_graph_token,
+        igUserId:       creds.ig_graph_user_id,
+        accessToken:    creds.ig_graph_token,
         type,
         mediaUrl,
         mediaUrls,
         caption,
+        captionOverlay: captionOverlay || null,
       });
 
       await this._updateJobStatus(jobId, 'completed');

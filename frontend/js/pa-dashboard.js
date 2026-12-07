@@ -329,7 +329,7 @@ async function openPACredentialsSidebar() {
           <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:10px">📊 Batas Harian (Hari Ini)</div>
           <div class="pa-limits-grid" id="pa-limits-grid">
             <div class="pa-limit-card"><span class="pa-limit-icon">🎬</span><span class="pa-limit-label">IG Reels</span><span class="pa-limit-count" id="pa-count-ig_reels">-/5</span></div>
-            <div class="pa-limit-card"><span class="pa-limit-icon">📸</span><span class="pa-limit-label">IG Story</span><span class="pa-limit-count" id="pa-count-ig_story">-/5</span></div>
+            <div class="pa-limit-card" style="display:none"><span class="pa-limit-icon">📸</span><span class="pa-limit-label">IG Story</span><span class="pa-limit-count" id="pa-count-ig_story">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">📘</span><span class="pa-limit-label">FB Post</span><span class="pa-limit-count" id="pa-count-fb_post">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">🧵</span><span class="pa-limit-label">Threads</span><span class="pa-limit-count" id="pa-count-threads_post">-/5</span></div>
             <div class="pa-limit-card"><span class="pa-limit-icon">📲</span><span class="pa-limit-label">WA Blast</span><span class="pa-limit-count" id="pa-count-wa_blast">-/4</span></div>
@@ -836,13 +836,6 @@ function _injectListingAdsButtons() {
 
   const listingId = listingActions.dataset.listingId || window._currentListingId;
   if (!listingId) return;
-
-  // Tombol Create Ads Content
-  const btnAds = document.createElement('button');
-  btnAds.className = 'btn-action-listing btn-pa-ads';
-  btnAds.innerHTML = '🎬 Buat Konten Iklan';
-  btnAds.onclick = () => openViGenModal(listingId);
-  listingActions.appendChild(btnAds);
 
   // Tombol WA Blast
   const btnWA = document.createElement('button');

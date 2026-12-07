@@ -29,9 +29,9 @@ class IGPostService {
    * @param {string} opts.mediaUrl      — URL media (Cloudinary)
    * @param {string} opts.caption
    */
-  async post({ igUserId, accessToken, type, mediaUrl, mediaUrls, caption }) {
+  async post({ igUserId, accessToken, type, mediaUrl, mediaUrls, caption, captionOverlay }) {
     if (type === 'ig_story') {
-      return this._postStory(igUserId, accessToken, mediaUrl || mediaUrls?.[0]);
+      return this._postStory(igUserId, accessToken, mediaUrl || mediaUrls?.[0], captionOverlay);
     }
     // ig_reels — >1 media → carousel (feed post geser-geser, maks 10)
     if (Array.isArray(mediaUrls) && mediaUrls.length > 1) {
@@ -116,12 +116,9 @@ class IGPostService {
     return { success: true };
   }
 
-  async _postStory(igUserId, accessToken, mediaUrl) {
+  async _postStory(igUserId, accessToken, mediaUrl, captionOverlay) {
     const isVideo = this._isVideo(mediaUrl);
-    // Story: crop ke 9:16 untuk tampilan full-screen
-    const safeUrl = isVideo ? mediaUrl : (mediaUrl.includes('res.cloudinary.com')
-      ? mediaUrl.replace('/upload/', '/upload/c_fill,ar_9:16,w_1080/')
-      : mediaUrl);
+    const safeUrl = isVideo ? mediaUrl : this._toStoryUrl(mediaUrl, captionOverlay);
 
     const containerParams = {
       access_token: accessToken,
@@ -148,6 +145,22 @@ class IGPostService {
     });
 
     return { success: true };
+  }
+
+  // Build Cloudinary Story URL: crop 9:16 + tempel teks overlay di bawah foto
+  _toStoryUrl(url, overlayText) {
+    if (!url) return url;
+    if (this._isVideo(url)) return url;
+    const isCloudinary = url.includes('res.cloudinary.com');
+    const crop = 'c_fill,ar_9:16,w_1080';
+    if (!isCloudinary || !overlayText?.trim()) {
+      return isCloudinary ? url.replace('/upload/', `/upload/${crop}/`) : url;
+    }
+    const raw = overlayText.trim().replace(/[\r\n]+/g, ' · ').slice(0, 100);
+    const encoded = raw.replace(/,/g, '%2C').replace(/\//g, '%2F').replace(/ /g, '_');
+    const bgLayer  = 'l_color:rgb:000000,o_55,c_fill,w_1080,h_220,g_south';
+    const txtLayer = `l_text:arial_38_bold:${encoded},co_white,g_south,y_90,w_1000,c_fit`;
+    return url.replace('/upload/', `/upload/${crop}/${bgLayer}/${txtLayer}/`);
   }
 
   // Tunggu 3 detik lalu cek status container gambar — deteksi ERROR sebelum publish

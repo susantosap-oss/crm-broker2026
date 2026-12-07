@@ -304,16 +304,92 @@ class ViGenService {
     return cloudinaryService.listAllListingMedia(listingId);
   }
 
-  // ── Polling cron (dipanggil dari server.js tiap 30 detik) ──
+  // ── Polling cron (dipanggil dari Cloud Scheduler tiap 2 menit) ──
 
   async pollPendingJobs() {
     const url = process.env.VIGEN_URL;
     if (!url) return;
     try {
-      const rows = await sheetsService.getRows(SHEETS.VIGEN_JOBS);
+      const rows      = await sheetsService.getRows(SHEETS.VIGEN_JOBS);
       const rendering = rows.filter(r => r[3] === 'rendering' && r[12]); // col M = sid
-      if (rendering.length === 0) return;
 
+      // Jobs stuck at 'pending' >90s with no SID — cpu-throttling killed fire-and-forget in triggerRender
+      const stalePending = rows.filter(r =>
+        r[3] === 'pending' && !r[12] && r[8] &&
+        (Date.now() - new Date(r[8]).getTime()) > 90_000
+      );
+
+      if (rendering.length === 0 && stalePending.length === 0) return;
+
+      // Restart one stale job per cycle — AWAITED so cpu-throttling doesn't kill it
+      if (stalePending.length > 0) {
+        const row   = stalePending[0];
+        const jobId = row[0];
+        const listingId        = row[1];
+        const mood             = row[5] || 'minimalis';
+        const duration         = Number(row[6]) || 15;
+        const agentId          = row[7];
+        const voiceoverAudioUrl = row[13] || null;
+        const ageMin = Math.round((Date.now() - new Date(row[8]).getTime()) / 60000);
+
+        console.log(`[ViGen] pollPendingJobs: restart stale job ${jobId} (${ageMin}min old)`);
+        try {
+          const [listingRows, projectRows, agentRows] = await Promise.all([
+            sheetsService.getRows(SHEETS.LISTING),
+            sheetsService.getRows(SHEETS.PROJECTS),
+            sheetsService.getRows(SHEETS.AGENTS),
+          ]);
+
+          let listing = null, listingType = 'secondary';
+          const lRow = listingRows.find(r => r[0] === listingId);
+          if (lRow) {
+            // Indices: Harga_Permeter(11)+Harga_Permeter_Format(12) shift foto ke Y=26,Z=27,AA=28,AB=29
+            listing = {
+              ID: lRow[0], Judul: lRow[6], Tipe_Properti: lRow[3], Status_Transaksi: lRow[4],
+              Harga: lRow[9], Harga_Format: lRow[10], Kecamatan: lRow[14], Kota: lRow[15],
+              Foto_Utama_URL: lRow[26], Foto_2_URL: lRow[27], Foto_3_URL: lRow[28], Foto_Gallery: lRow[29],
+            };
+          } else {
+            const pRow = projectRows.find(r => r[0] === listingId);
+            if (pRow) {
+              listingType = 'primary';
+              listing = {
+                ID: pRow[0], Judul: pRow[3], Tipe_Properti: pRow[5], Status_Transaksi: 'PRIMARY',
+                Harga: pRow[6], Harga_Format: pRow[7], Kecamatan: pRow[28], Kota: pRow[27],
+                Foto_Utama_URL: pRow[10], Foto_2_URL: pRow[11], Foto_3_URL: pRow[25], Foto_Gallery: null,
+              };
+            }
+          }
+
+          if (!listing) {
+            console.warn(`[ViGen] Stale job ${jobId}: listing ${listingId} tidak ditemukan`);
+            await this._updateJobStatus(jobId, 'failed', null, `Listing ${listingId} tidak ditemukan`);
+          } else {
+            const aRow  = agentRows.find(r => r[0] === agentId);
+            const agent = aRow
+              ? { ID: aRow[0], Nama: aRow[1], No_WA: aRow[4], No_WA_Business: aRow[16] }
+              : { ID: agentId, Nama: '', No_WA: '', No_WA_Business: '' };
+
+            const [cloudPhotos, cloudVideos] = await Promise.all([
+              cloudinaryService.listListingPhotos(listingId),
+              cloudinaryService.listListingVideos(listingId),
+            ]);
+            const photos     = _buildPhotoUrls(cloudPhotos, listing);
+            const videoClips = _buildVideoUrls(cloudVideos);
+
+            if (photos.length === 0) {
+              await this._updateJobStatus(jobId, 'failed', null, 'Tidak ada foto listing');
+            } else {
+              await this._executeRender({ jobId, listingId, listingType, mood, duration, listing, agent, photos, videoClips, voiceoverAudioUrl });
+            }
+          }
+        } catch (e) {
+          console.warn(`[ViGen] Restart stale job ${jobId} error:`, e.message);
+        }
+      }
+
+      // Poll existing rendering jobs that have SID assigned
+      if (rendering.length === 0) return;
       await this._getToken();
 
       for (const row of rendering) {

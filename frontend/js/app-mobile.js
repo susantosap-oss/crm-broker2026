@@ -1209,7 +1209,7 @@ async function openListingDetail(id) {
         <button onclick="_openListingIGModal('ig_reels')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
           🎬 IG Post/Reels
         </button>
-        <button onclick="_openListingIGModal('ig_story')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
+        <button onclick="_openListingIGModal('ig_story')" style="display:none;padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;align-items:center;justify-content:center;gap:4px">
           📸 IG Story
         </button>
         <button onclick="_openListingFBModal()" style="padding:11px 6px;border-radius:12px;background:rgba(66,103,178,0.1);border:1px solid rgba(66,103,178,0.25);color:#7b9fd4;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
@@ -7656,7 +7656,7 @@ async function openProjectDetail(id) {
   const igStoryBtn = document.getElementById('pd-ig-story-btn');
   const fbPostBtn  = document.getElementById('pd-fb-post-btn');
   if (igReelsBtn) igReelsBtn.style.display = '';
-  if (igStoryBtn) igStoryBtn.style.display = '';
+  if (igStoryBtn) igStoryBtn.style.display = 'none';
   if (fbPostBtn)  fbPostBtn.style.display  = '';
   const threadsBtn = document.getElementById('pd-threads-btn');
   if (threadsBtn) threadsBtn.style.display = '';

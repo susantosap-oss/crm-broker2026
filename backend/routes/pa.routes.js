@@ -152,7 +152,7 @@ router.get('/wa/groups', authenticate, async (req, res) => {
 // POST /pa/trigger — trigger job baru
 router.post('/trigger', authenticate, async (req, res) => {
   try {
-    const { type, listing_id, video_url, media_urls, recipients, session_number, message_template, caption_override, sessions } = req.body;
+    const { type, listing_id, video_url, media_urls, recipients, session_number, message_template, caption_override, sessions, story_overlay_text } = req.body;
 
     if (!type || !['ig_reels', 'ig_story', 'fb_post', 'threads_post', 'wa_blast'].includes(type)) {
       return res.status(400).json({ success: false, message: 'type harus: ig_reels|ig_story|fb_post|threads_post|wa_blast' });
@@ -266,7 +266,8 @@ router.post('/trigger', authenticate, async (req, res) => {
       recipients,
       sessionNumber:   session_number || 1,
       triggeredBy:     req.user.id,
-      messageTemplate: caption_override || message_template || null,
+      messageTemplate:  caption_override || message_template || null,
+      storyOverlayText: story_overlay_text || null,
     });
 
     res.json(result);
