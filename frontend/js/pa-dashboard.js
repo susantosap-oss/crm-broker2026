@@ -215,7 +215,10 @@ async function openPACredentialsSidebar() {
         <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <span style="font-size:13px;font-weight:600;color:#fff">📸 Instagram</span>
-            <span class="pa-status-badge ${_statusBadgeClass(creds?.ig_status)}">${_statusLabel(creds?.ig_status)}</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <a href="/panduan-sosmed.html" target="_blank" style="font-size:10px;color:#D4A853;text-decoration:none">📖 Panduan Token →</a>
+              <span class="pa-status-badge ${_statusBadgeClass(creds?.ig_status)}">${_statusLabel(creds?.ig_status)}</span>
+            </div>
           </div>
 
           <!-- Graph API fields (primary) -->

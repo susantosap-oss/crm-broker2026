@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panduan Integrasi Media Sosial — Mansion CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0D1526;
+      --bg-card: #131F38;
+      --bg-card-alt: rgba(255,255,255,0.03);
+      --gold: #D4A853;
+      --gold-dark: #b8903f;
+      --gold-bg: rgba(212,168,83,0.1);
+      --gold-border: rgba(212,168,83,0.25);
+      --blue: #60a5fa;
+      --blue-bg: rgba(43,123,255,0.12);
+      --blue-border: rgba(43,123,255,0.25);
+      --text: #ffffff;
+      --text-muted: rgba(255,255,255,0.55);
+      --text-dim: rgba(255,255,255,0.3);
+      --border: rgba(255,255,255,0.08);
+      --success: #4ade80;
+      --success-bg: rgba(74,222,128,0.1);
+      --success-border: rgba(74,222,128,0.25);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251,191,36,0.1);
+      --amber-border: rgba(251,191,36,0.3);
+      --red-bg: rgba(239,68,68,0.1);
+      --red-border: rgba(239,68,68,0.3);
+      --red: #f87171;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ─── HEADER ─── */
+    .site-header {
+      background: linear-gradient(135deg, #0a1120 0%, #131F38 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 7px 12px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.18); background: rgba(255,255,255,0.07); }
+    .header-logo {
+      height: 32px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .header-divider { width: 1px; height: 24px; background: var(--border); flex-shrink: 0; }
+    .header-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 18px;
+      color: var(--text);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    @media (max-width: 600px) {
+      .header-title { font-size: 15px; }
+      .back-btn span { display: none; }
+    }
+
+    /* ─── MAIN LAYOUT ─── */
+    .page-wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+
+    /* ─── INTRO ─── */
+    .intro-block {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .intro-icon { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+    .intro-block h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .intro-block p { color: var(--text-muted); font-size: 13px; }
+
+    /* ─── PROGRESS BAR ─── */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 24px;
+    }
+    .progress-step {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+    }
+    .progress-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+      z-index: 0;
+      transition: background 0.3s;
+    }
+    .progress-step.done:not(:last-child)::after { background: var(--success); }
+    .progress-step.active:not(:last-child)::after { background: var(--gold); }
+    .progress-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dim);
+      position: relative;
+      z-index: 1;
+      transition: all 0.25s;
+    }
+    .progress-step.done .progress-dot { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .progress-step.active .progress-dot { background: var(--gold-bg); border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 4px rgba(212,168,83,0.15); }
+    .progress-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 6px;
+      text-align: center;
+      font-weight: 500;
+      transition: color 0.25s;
+    }
+    .progress-step.active .progress-label { color: var(--gold); }
+    .progress-step.done .progress-label { color: var(--success); }
+
+    /* ─── TABS NAV ─── */
+    .tabs-nav {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 28px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-nav::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 1;
+      min-width: fit-content;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      justify-content: center;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .tab-btn.active {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* ─── TAB PANELS ─── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ─── SECTION / STEP CARDS ─── */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .section-card + .section-card { margin-top: 0; }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-title {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .step-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ─── CALLOUTS ─── */
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      margin: 12px 0;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 13px;
+    }
+    .callout-icon { flex-shrink: 0; margin-top: 1px; }
+    .callout.info { background: var(--blue-bg); border: 1px solid var(--blue-border); color: var(--blue); }
+    .callout.warning { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); }
+    .callout.success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success); }
+    .callout.danger { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+    .callout p { color: inherit; }
+    .callout strong { color: inherit; }
+
+    /* ─── INLINE STEPS ─── */
+    .steps-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .steps-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .steps-list li::before {
+      content: attr(data-n);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(212,168,83,0.15);
+      border: 1px solid rgba(212,168,83,0.3);
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .steps-list li strong { color: var(--text); }
+    .steps-list li code {
+      font-family: 'Courier New', monospace;
+      background: rgba(255,255,255,0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #c4b5fd;
+    }
+
+    /* ─── PERMISSION PILLS ─── */
+    .perm-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .perm-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(96,165,250,0.1);
+      border: 1px solid rgba(96,165,250,0.25);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue);
+      font-family: 'Courier New', monospace;
+    }
+    .perm-pill .copy-pill-btn {
+      background: rgba(96,165,250,0.15);
+      border: none;
+      color: var(--blue);
+      cursor: pointer;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      transition: all 0.18s;
+      flex-shrink: 0;
+    }
+    .perm-pill .copy-pill-btn:hover { background: rgba(96,165,250,0.3); }
+
+    /* ─── URL BUILDER ─── */
+    .url-builder-card {
+      background: rgba(43,123,255,0.06);
+      border: 1px solid rgba(43,123,255,0.18);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin: 14px 0;
+    }
+    .url-builder-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+    .input-row { margin-bottom: 10px; }
+    .input-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+    .input-wrap { position: relative; }
+    .guide-input {
+      width: 100%;
+      padding: 9px 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-xs);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s;
+    }
+    .guide-input:focus { border-color: var(--blue); }
+    .guide-input::placeholder { color: var(--text-dim); }
+    .guide-input.has-toggle { padding-right: 40px; }
+    .toggle-vis-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 2px;
+      transition: color 0.18s;
+    }
+    .toggle-vis-btn:hover { color: var(--text-muted); }
+
+    /* ─── GENERATED URL DISPLAY ─── */
+    .generated-url-block { margin: 10px 0 4px; }
+    .gen-url-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .gen-url-wrap {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-xs);
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .gen-url-text {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: #a5f3fc;
+      word-break: break-all;
+      flex: 1;
+      line-height: 1.6;
+    }
+    .gen-url-text.placeholder { color: var(--text-dim); font-style: italic; }
+    .copy-url-btn {
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      font-family: 'Inter', sans-serif;
+    }
+    .copy-url-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+    .copy-url-btn.copied { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+    .gen-instruction {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 8px 0 0;
+      line-height: 1.55;
+    }
+    .gen-instruction code {
+      font-family: 'Courier New', monospace;
+      background: rgba(255,255,255,0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #c4b5fd;
+    }
+    .gen-instruction strong { color: var(--text); }
+
+    .url-separator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+    .url-separator::before, .url-separator::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── THREADS URL BUILDER ─── */
+    .thr-builder {
+      background: rgba(255,215,100,0.05);
+      border: 1px solid rgba(255,215,100,0.15);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin: 14px 0;
+    }
+    .thr-builder-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+    .thr-url-text { color: #fde68a; }
+
+    /* ─── CHECKLIST ─── */
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .checklist-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.14); }
+    .checklist-item.checked {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+    .check-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+      font-size: 11px;
+      color: transparent;
+      margin-top: 1px;
+    }
+    .checklist-item.checked .check-icon {
+      background: var(--success);
+      border-color: var(--success);
+      color: #0D1526;
+    }
+    .check-content { flex: 1; }
+    .check-title {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 3px;
+      transition: color 0.2s;
+    }
+    .checklist-item.checked .check-title {
+      color: var(--success);
+      text-decoration: line-through;
+      text-decoration-color: rgba(74,222,128,0.5);
+    }
+    .check-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .check-desc a { color: var(--blue); }
+    .checklist-item.checked .check-desc { opacity: 0.6; }
+
+    .checklist-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .checklist-progress .bar-wrap {
+      flex: 1;
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .checklist-progress .bar-fill {
+      height: 100%;
+      background: var(--gold);
+      border-radius: 10px;
+      transition: width 0.3s ease;
+    }
+
+    /* ─── RESULT CARD ─── */
+    .result-card {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-top: 20px;
+    }
+    .result-card-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 16px;
+      color: var(--gold);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .result-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(212,168,83,0.1);
+      font-size: 13px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-row i { color: var(--success); flex-shrink: 0; margin-top: 2px; }
+    .result-row strong { color: var(--text); }
+    .result-row span { color: var(--text-muted); font-size: 12px; }
+
+    /* ─── SUMMARY TABLE ─── */
+    .summary-table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin: 16px 0;
+    }
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .summary-table thead th {
+      background: rgba(212,168,83,0.08);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 12px 16px;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-table tbody td {
+      padding: 11px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      color: var(--text-muted);
+      vertical-align: top;
+    }
+    .summary-table tbody tr:last-child td { border-bottom: none; }
+    .summary-table tbody tr:hover td { background: rgba(255,255,255,0.02); }
+    .summary-table td:first-child {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #c4b5fd;
+      white-space: nowrap;
+    }
+    .badge-perm {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .badge-perm.permanent { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success); }
+    .badge-perm.expiring { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); }
+
+    /* ─── CTA ─── */
+    .cta-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px 24px;
+      background: linear-gradient(135deg, var(--gold) 0%, #c9943f 100%);
+      border: none;
+      border-radius: var(--radius);
+      color: #0D1526;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      margin-top: 20px;
+    }
+    .cta-btn:hover { background: linear-gradient(135deg, #e0bb6a 0%, #d4a040 100%); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(212,168,83,0.3); }
+
+    /* ─── THREADS CALLBACK URL LIST ─── */
+    .callback-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .callback-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      padding: 8px 12px;
+    }
+    .callback-row code {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #a5f3fc;
+      flex: 1;
+    }
+    .copy-callback-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-muted);
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      font-family: 'Inter', sans-serif;
+    }
+    .copy-callback-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+    .copy-callback-btn.copied { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+
+    /* ─── THREADS MULTI-URL BLOCK ─── */
+    .thr-url-item { margin-bottom: 14px; }
+    .thr-url-item:last-child { margin-bottom: 0; }
+    .thr-url-item-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--amber);
+      margin-bottom: 5px;
+    }
+
+    /* ─── SECTION DIVIDER ─── */
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border) 20%, var(--border) 80%, transparent);
+      margin: 24px 0;
+    }
+
+    /* ─── INFO INLINE ─── */
+    .inline-info {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.03);
+      border-left: 3px solid var(--blue);
+      border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+    }
+
+    /* ─── FORBIDDEN LIST ─── */
+    .forbidden-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 10px 0;
+    }
+    .forbidden-word {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: var(--red);
+      padding: 4px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ─── FOOTER ─── */
+    .page-footer {
+      text-align: center;
+      padding: 40px 20px 20px;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .page-wrap { padding: 20px 14px 60px; }
+      .section-card { padding: 16px; }
+      .tab-btn { font-size: 11px; padding: 8px 10px; }
+      .intro-block { flex-direction: column; gap: 8px; }
+      .summary-table thead th, .summary-table tbody td { padding: 9px 10px; }
+      .gen-url-text { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     HEADER
+═══════════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="header-inner">
+    <button class="back-btn" onclick="history.back()">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Kembali</span>
+    </button>
+    <img src="/assets/mansion-logo.png" alt="Mansion" class="header-logo" onerror="this.style.display='none'">
+    <div class="header-divider"></div>
+    <div class="header-title">Panduan Integrasi Media Sosial</div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════
+     PAGE CONTENT
+═══════════════════════════════════════════════ -->
+<div class="page-wrap">
+
+  <!-- Intro -->
+  <div class="intro-block">
+    <div class="intro-icon">🔗</div>
+    <div>
+      <h2>Setup Koneksi Instagram, Facebook & Threads</h2>
+      <p>Panduan langkah-demi-langkah untuk menghubungkan akun media sosial ke Mansion CRM. Ikuti 4 tahap di bawah secara berurutan. Proses satu kali setup — token berlaku 60 hari dan bisa diperbarui.</p>
+    </div>
+  </div>
+
+  <!-- Progress Indicator -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-step active" data-tab="0" onclick="switchTab(0)">
+      <div class="progress-dot">1</div>
+      <div class="progress-label">Persiapan</div>
+    </div>
+    <div class="progress-step" data-tab="1" onclick="switchTab(1)">
+      <div class="progress-dot">2</div>
+      <div class="progress-label">IG &amp; FB</div>
+    </div>
+    <div class="progress-step" data-tab="2" onclick="switchTab(2)">
+      <div class="progress-dot">3</div>
+      <div class="progress-label">Threads</div>
+    </div>
+    <div class="progress-step" data-tab="3" onclick="switchTab(3)">
+      <div class="progress-dot">4</div>
+      <div class="progress-label">Ringkasan</div>
+    </div>
+  </div>
+
+  <!-- Tabs Nav -->
+  <nav class="tabs-nav" role="tablist">
+    <button class="tab-btn active" onclick="switchTab(0)" id="tab-btn-0"><i class="fa-solid fa-clipboard-check"></i> Persiapan</button>
+    <button class="tab-btn" onclick="switchTab(1)" id="tab-btn-1"><i class="fa-brands fa-instagram"></i> Instagram &amp; Facebook</button>
+    <button class="tab-btn" onclick="switchTab(2)" id="tab-btn-2"><i class="fa-brands fa-threads"></i> Threads</button>
+    <button class="tab-btn" onclick="switchTab(3)" id="tab-btn-3"><i class="fa-solid fa-list-check"></i> Ringkasan</button>
+  </nav>
+
+  <!-- ═══════════════════════════════
+       TAB 1: PERSIAPAN
+  ═══════════════════════════════ -->
+  <div class="tab-panel active" id="panel-0">
+
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num"><i class="fa-solid fa-clipboard-check"></i></div>
+        <div>
+          <div class="step-title">Checklist Persiapan Akun</div>
+          <div class="step-subtitle">Pastikan semua item di bawah sudah selesai sebelum memulai proses token.</div>
+        </div>
+      </div>
+
+      <div class="checklist-progress">
+        <span id="checklist-count">0 / 5 selesai</span>
+        <div class="bar-wrap">
+          <div class="bar-fill" id="checklist-bar" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="checklist" id="checklist">
+
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+          <div class="check-content">
+            <div class="check-title">Punya akun Facebook Page (bisnis/properti)</div>
+            <div class="check-desc">Bukan profil pribadi. Harus berupa Page yang mewakili bisnis atau merek properti Anda. Buat di <a href="https://www.facebook.com/pages/create" target="_blank">facebook.com/pages/create</a> jika belum ada.</div>
+          </div>
+        </div>
+
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+          <div class="check-content">
+            <div class="check-title">Akun Instagram sudah diubah ke tipe Business atau Creator</div>
+            <div class="check-desc">Di aplikasi Instagram: <strong>Profil → ≡ Menu → Pengaturan → Akun → Beralih ke akun profesional</strong>. Pilih <em>Bisnis</em> (direkomendasikan) atau <em>Kreator</em>. Akun personal tidak bisa menggunakan API.</div>
+          </div>
+        </div>
+
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+          <div class="check-content">
+            <div class="check-title">Instagram sudah dihubungkan ke Facebook Page</div>
+            <div class="check-desc">Di desktop: Buka <strong>Facebook Page</strong> Anda → <strong>Settings → Linked Accounts → Instagram → Connect</strong>. Ini wajib agar Instagram bisa diakses melalui Graph API Facebook. Atau di Instagram App: Profil → Pengaturan → Akun → Akun Tertaut → Facebook.</div>
+          </div>
+        </div>
+
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+          <div class="check-content">
+            <div class="check-title">Akun Threads sudah aktif menggunakan akun Instagram bisnis tersebut</div>
+            <div class="check-desc">Unduh aplikasi Threads → login menggunakan akun Instagram bisnis yang sama (bukan akun Instagram lain). Buat minimal 1 postingan agar akun aktif. Threads API hanya bisa diakses lewat akun yang terhubung ke IG bisnis.</div>
+          </div>
+        </div>
+
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+          <div class="check-content">
+            <div class="check-title">Punya akun Meta for Developers</div>
+            <div class="check-desc">Daftar atau login di <a href="https://developers.facebook.com" target="_blank">developers.facebook.com</a> menggunakan akun Facebook yang sama. Setujui kebijakan pengembang jika diminta. Verifikasi 2FA dianjurkan untuk keamanan akun developer.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="callout info" style="margin-top:16px">
+      <i class="fa-solid fa-circle-info callout-icon"></i>
+      <div>
+        <strong>Sudah siap semua?</strong> Lanjut ke tab <strong>Instagram &amp; Facebook</strong> untuk mulai proses token. Setup IG+FB dan Threads dilakukan lewat aplikasi terpisah, namun keduanya memerlukan checklist di atas.
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:20px">
+      <button class="cta-btn" style="width:auto;padding:12px 24px;font-size:13px" onclick="switchTab(1)">
+        Lanjut ke IG &amp; Facebook <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════
+       TAB 2: INSTAGRAM & FACEBOOK
+  ═══════════════════════════════ -->
+  <div class="tab-panel" id="panel-1">
+
+    <div class="callout success" style="margin-bottom:16px">
+      <i class="fa-solid fa-circle-check callout-icon"></i>
+      <div><strong>1 token untuk 2 platform.</strong> Page Access Token yang sama digunakan untuk posting ke Instagram <em>dan</em> Facebook Page sekaligus. Anda hanya perlu membuat satu aplikasi.</div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Buat Aplikasi di Meta for Developers</div>
+          <div class="step-subtitle">Aplikasi ini menjadi "jembatan" antara Mansion CRM dan akun media sosial Anda.</div>
+        </div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="1">Buka <strong>developers.facebook.com/apps</strong> → klik <strong>Create App</strong></li>
+        <li data-n="2">Pada halaman pemilihan tujuan, pilih <strong>Other</strong> → klik Next</li>
+        <li data-n="3">Pada pemilihan tipe aplikasi, pilih <strong>Business</strong> → klik Next</li>
+        <li data-n="4">Isi nama aplikasi (contoh: <code>MansionCRM-Social</code>) → pilih akun bisnis → Create App</li>
+        <li data-n="5">Setelah masuk dashboard, buka <strong>App Settings → Basic</strong></li>
+        <li data-n="6">Salin <strong>App ID</strong> dan <strong>App Secret</strong> (klik tombol Show untuk melihat secret) — simpan di tempat yang aman</li>
+      </ul>
+      <div class="callout warning" style="margin-top:14px">
+        <i class="fa-solid fa-triangle-exclamation callout-icon"></i>
+        <div>Jangan pernah membagikan App Secret ke siapapun. App Secret digunakan hanya di URL server-side dan tidak akan tersimpan di CRM.</div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Ambil Token Sementara via Graph API Explorer</div>
+          <div class="step-subtitle">Token sementara (~1 jam) diperlukan untuk ditukar ke token 60 hari.</div>
+        </div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="1">Buka <strong>developers.facebook.com/tools/explorer</strong></li>
+        <li data-n="2">Pilih aplikasi Anda di dropdown <strong>Meta App</strong> (kanan atas)</li>
+        <li data-n="3">Klik dropdown <strong>User or Page</strong> → pilih <strong>Get User Access Token</strong></li>
+        <li data-n="4">Tambahkan keempat izin di bawah dengan mencentang checkboxnya, lalu klik <strong>Generate Access Token</strong></li>
+        <li data-n="5">Setujui semua dialog, centang Facebook Page dan IG Business Account</li>
+        <li data-n="6">Salin token yang muncul di kotak <strong>Access Token</strong> — ini adalah token sementara</li>
+      </ul>
+
+      <div style="margin-top:14px">
+        <div class="gen-url-label" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;font-weight:600">Tambahkan 4 Izin Berikut:</div>
+        <div class="perm-pills">
+          <div class="perm-pill">pages_show_list <button class="copy-pill-btn" onclick="copyText('pages_show_list',this)" title="Salin"><i class="fa-regular fa-copy"></i></button></div>
+          <div class="perm-pill">pages_read_engagement <button class="copy-pill-btn" onclick="copyText('pages_read_engagement',this)" title="Salin"><i class="fa-regular fa-copy"></i></button></div>
+          <div class="perm-pill">instagram_basic <button class="copy-pill-btn" onclick="copyText('instagram_basic',this)" title="Salin"><i class="fa-regular fa-copy"></i></button></div>
+          <div class="perm-pill">instagram_content_publish <button class="copy-pill-btn" onclick="copyText('instagram_content_publish',this)" title="Salin"><i class="fa-regular fa-copy"></i></button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Tukar Token 60 Hari &amp; Dapatkan Facebook Page ID</div>
+          <div class="step-subtitle">Gunakan URL Builder di bawah — isi field lalu buka URL yang terbentuk di browser.</div>
+        </div>
+      </div>
+
+      <!-- Builder 3A: Long-Lived Token -->
+      <div class="url-builder-card">
+        <div class="url-builder-title"><i class="fa-solid fa-wand-magic-sparkles"></i> URL Builder — Token 60 Hari</div>
+
+        <div class="input-row">
+          <label class="input-label">App ID</label>
+          <input class="guide-input" id="fb-app-id" type="text" placeholder="1234567890123456" oninput="rebuildUrls()" onpaste="deferTrim(this,'rebuildUrls')">
+        </div>
+        <div class="input-row">
+          <label class="input-label">App Secret</label>
+          <div class="input-wrap">
+            <input class="guide-input has-toggle" id="fb-app-secret" type="password" placeholder="••••••••••••••••••••" oninput="rebuildUrls()" onpaste="deferTrim(this,'rebuildUrls')">
+            <button class="toggle-vis-btn" onclick="toggleVis('fb-app-secret',this)"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+        <div class="input-row">
+          <label class="input-label">Token Sementara (dari Graph API Explorer)</label>
+          <div class="input-wrap">
+            <input class="guide-input has-toggle" id="fb-temp-token" type="password" placeholder="EAAxxxxxxxxxxxxx..." oninput="rebuildUrls()" onpaste="deferTrim(this,'rebuildUrls')">
+            <button class="toggle-vis-btn" onclick="toggleVis('fb-temp-token',this)"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+
+        <div class="generated-url-block">
+          <div class="gen-url-label">URL untuk Mendapatkan Long-Lived Token:</div>
+          <div class="gen-url-wrap">
+            <div class="gen-url-text placeholder" id="url-longtoken-display">Isi App ID, App Secret, dan Token Sementara di atas untuk melihat URL.</div>
+            <button class="copy-url-btn" id="copy-longtoken-btn" onclick="copyGenUrl('url-longtoken-display','copy-longtoken-btn')"><i class="fa-regular fa-copy"></i> Salin</button>
+          </div>
+          <div class="gen-instruction">Buka URL di atas di browser (tab baru). Salin nilai <code>access_token</code> dari response JSON — itulah <strong>Long-Lived User Token</strong> (berlaku 60 hari).</div>
+        </div>
+      </div>
+
+      <!-- Builder 3B: FB Page ID -->
+      <div class="url-builder-card" style="margin-top:14px">
+        <div class="url-builder-title"><i class="fa-solid fa-wand-magic-sparkles"></i> URL Builder — Facebook Page ID &amp; Page Access Token</div>
+
+        <div class="input-row">
+          <label class="input-label">Long-Lived User Token (hasil dari URL di atas)</label>
+          <div class="input-wrap">
+            <input class="guide-input has-toggle" id="fb-long-token" type="password" placeholder="Paste long-lived token di sini..." oninput="rebuildUrls()" onpaste="deferTrim(this,'rebuildUrls')">
+            <button class="toggle-vis-btn" onclick="toggleVis('fb-long-token',this)"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+
+        <div class="generated-url-block">
+          <div class="gen-url-label">URL untuk Mendapatkan FB Page ID &amp; Page Access Token:</div>
+          <div class="gen-url-wrap">
+            <div class="gen-url-text placeholder" id="url-accounts-display">Isi Long-Lived User Token di atas untuk melihat URL.</div>
+            <button class="copy-url-btn" id="copy-accounts-btn" onclick="copyGenUrl('url-accounts-display','copy-accounts-btn')"><i class="fa-regular fa-copy"></i> Salin</button>
+          </div>
+          <div class="gen-instruction">Response berisi array <code>data[]</code>. Dari entri yang sesuai dengan Facebook Page bisnis Anda, salin:<br>→ <code>id</code> = <strong>Facebook Page ID</strong><br>→ <code>access_token</code> = <strong>Page Access Token</strong> (ini yang dipakai untuk IG &amp; FB)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Dapatkan Instagram User ID</div>
+          <div class="step-subtitle">Gunakan Facebook Page ID dan Page Access Token yang baru didapat.</div>
+        </div>
+      </div>
+
+      <div class="url-builder-card">
+        <div class="url-builder-title"><i class="fa-solid fa-wand-magic-sparkles"></i> URL Builder — Instagram User ID</div>
+
+        <div class="input-row">
+          <label class="input-label">Facebook Page ID</label>
+          <input class="guide-input" id="fb-page-id" type="text" placeholder="123456789012345" oninput="rebuildUrls()" onpaste="deferTrim(this,'rebuildUrls')">
+        </div>
+        <div class="input-row">
+          <label class="input-label">Page Access Token</label>
+          <div class="input-wrap">
+            <input class="guide-input has-toggle" id="fb-page-token" type="password" placeholder="Paste page access token..." oninput="rebuildUrls()" onpaste="deferTrim(this,'rebuildUrls')">
+            <button class="toggle-vis-btn" onclick="toggleVis('fb-page-token',this)"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+
+        <div class="generated-url-block">
+          <div class="gen-url-label">URL untuk Mendapatkan Instagram User ID:</div>
+          <div class="gen-url-wrap">
+            <div class="gen-url-text placeholder" id="url-iguid-display">Isi Facebook Page ID dan Page Access Token di atas.</div>
+            <button class="copy-url-btn" id="copy-iguid-btn" onclick="copyGenUrl('url-iguid-display','copy-iguid-btn')"><i class="fa-regular fa-copy"></i> Salin</button>
+          </div>
+          <div class="gen-instruction">Dari response JSON, salin nilai <code>id</code> yang ada di dalam objek <code>instagram_business_account</code>. Contoh: <code>{"instagram_business_account":{"id":"17841400..."}}.</code> Angka panjang <code>17841400...</code> itulah <strong>Instagram User ID</strong>.</div>
+        </div>
+      </div>
+
+      <div class="callout info" style="margin-top:14px">
+        <i class="fa-solid fa-circle-info callout-icon"></i>
+        <div>Instagram User ID <strong>tidak sama</strong> dengan username atau ID profil Instagram biasa. Ini adalah ID khusus untuk Graph API, formatnya angka panjang seperti <code>17841400000000000</code>.</div>
+      </div>
+    </div>
+
+    <!-- Result Card -->
+    <div class="result-card">
+      <div class="result-card-title"><i class="fa-solid fa-trophy"></i> Yang Sudah Anda Kumpulkan</div>
+      <div class="result-row">
+        <i class="fa-solid fa-check-circle"></i>
+        <div><strong>Instagram User ID</strong><br><span>Paste ke field "Instagram User ID" di pengaturan CRM (dari <code>instagram_business_account.id</code>)</span></div>
+      </div>
+      <div class="result-row">
+        <i class="fa-solid fa-check-circle"></i>
+        <div><strong>Page Access Token</strong> (berlaku 60 hari)<br><span>Paste ke field "Access Token (IG &amp; FB)" — digunakan untuk posting ke Instagram DAN Facebook</span></div>
+      </div>
+      <div class="result-row">
+        <i class="fa-solid fa-check-circle"></i>
+        <div><strong>Facebook Page ID</strong><br><span>Paste ke field "Facebook Page ID" di pengaturan CRM</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:20px">
+      <button class="cta-btn" style="width:auto;padding:12px 24px;font-size:13px" onclick="switchTab(2)">
+        Lanjut ke Threads <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════
+       TAB 3: THREADS
+  ═══════════════════════════════ -->
+  <div class="tab-panel" id="panel-2">
+
+    <div class="callout warning" style="margin-bottom:16px">
+      <i class="fa-solid fa-triangle-exclamation callout-icon"></i>
+      <div>
+        <strong>Threads API memerlukan aplikasi terpisah dari FB/IG.</strong> Aplikasi yang dibuat di Tab 2 tidak bisa digunakan untuk Threads. Anda wajib membuat App baru di Meta for Developers khusus untuk Threads.
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Buat Aplikasi Khusus Threads</div>
+          <div class="step-subtitle">Aplikasi ini terpisah dari App IG/FB yang sebelumnya.</div>
+        </div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="1">Buka <strong>developers.facebook.com/apps</strong> → klik <strong>Create App</strong></li>
+        <li data-n="2">Di halaman pemilihan use case, cari dan pilih <strong>Access the Threads API</strong></li>
+        <li data-n="3">Isi nama aplikasi (lihat aturan di bawah) → pilih akun bisnis → Create App</li>
+        <li data-n="4">Di App Dashboard, buka <strong>App Settings → Basic</strong> untuk melihat App ID dan App Secret</li>
+      </ul>
+
+      <div class="callout danger" style="margin-top:14px">
+        <i class="fa-solid fa-ban callout-icon"></i>
+        <div>
+          <strong>NAMA APLIKASI DILARANG mengandung kata-kata berikut:</strong>
+          <div class="forbidden-list" style="margin-top:8px">
+            <span class="forbidden-word"><i class="fa-solid fa-xmark"></i> Threads</span>
+            <span class="forbidden-word"><i class="fa-solid fa-xmark"></i> Meta</span>
+            <span class="forbidden-word"><i class="fa-solid fa-xmark"></i> IG</span>
+            <span class="forbidden-word"><i class="fa-solid fa-xmark"></i> FB</span>
+            <span class="forbidden-word"><i class="fa-solid fa-xmark"></i> Instagram</span>
+            <span class="forbidden-word"><i class="fa-solid fa-xmark"></i> Facebook</span>
+          </div>
+          <div style="margin-top:8px;font-size:12px">Contoh nama yang valid: <code style="background:rgba(255,255,255,0.08);padding:2px 7px;border-radius:4px;font-size:12px;color:#c4b5fd">MansionCRM-THR</code> atau <code style="background:rgba(255,255,255,0.08);padding:2px 7px;border-radius:4px;font-size:12px;color:#c4b5fd">SosmedApp-Properti</code></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Pengaturan Domain &amp; Callback URL</div>
+          <div class="step-subtitle">Wajib diisi agar aplikasi Threads bisa berfungsi.</div>
+        </div>
+      </div>
+
+      <div style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:10px"><i class="fa-solid fa-gear" style="margin-right:6px;color:var(--gold)"></i>App Settings → Basic</div>
+      <ul class="steps-list">
+        <li data-n="1"><strong>App Domains</strong>: tambahkan dua domain berikut (tanpa https://)</li>
+      </ul>
+      <div class="callback-list" style="margin:10px 0 10px 30px">
+        <div class="callback-row"><code>mansionpro.id</code><button class="copy-callback-btn" onclick="copyText('mansionpro.id',this)"><i class="fa-regular fa-copy"></i> Salin</button></div>
+        <div class="callback-row"><code>crm.mansionpro.id</code><button class="copy-callback-btn" onclick="copyText('crm.mansionpro.id',this)"><i class="fa-regular fa-copy"></i> Salin</button></div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="2"><strong>Tambah Platform</strong> → pilih Website → isi Site URL:</li>
+      </ul>
+      <div class="callback-list" style="margin:10px 0 10px 30px">
+        <div class="callback-row"><code>https://www.mansionpro.id</code><button class="copy-callback-btn" onclick="copyText('https://www.mansionpro.id',this)"><i class="fa-regular fa-copy"></i> Salin</button></div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:10px"><i class="fa-solid fa-gear" style="margin-right:6px;color:var(--gold)"></i>Use Cases → Customize → Settings</div>
+      <ul class="steps-list">
+        <li data-n="1">Klik <strong>Threads app secret</strong> → klik <strong>Show</strong> → salin dan simpan</li>
+        <li data-n="2">Isi <strong>Redirect Callback URLs</strong>:</li>
+      </ul>
+      <div class="callback-list" style="margin:10px 0 10px 30px">
+        <div class="callback-row"><code>https://crm.mansionpro.id/callback</code><button class="copy-callback-btn" onclick="copyText('https://crm.mansionpro.id/callback',this)"><i class="fa-regular fa-copy"></i> Salin</button></div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="3">Isi <strong>Uninstall Callback URL</strong>:</li>
+      </ul>
+      <div class="callback-list" style="margin:10px 0 10px 30px">
+        <div class="callback-row"><code>https://crm.mansionpro.id/uninstall</code><button class="copy-callback-btn" onclick="copyText('https://crm.mansionpro.id/uninstall',this)"><i class="fa-regular fa-copy"></i> Salin</button></div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="4">Isi <strong>Delete Callback URL</strong>:</li>
+      </ul>
+      <div class="callback-list" style="margin:10px 0 10px 30px">
+        <div class="callback-row"><code>https://crm.mansionpro.id/delete</code><button class="copy-callback-btn" onclick="copyText('https://crm.mansionpro.id/delete',this)"><i class="fa-regular fa-copy"></i> Salin</button></div>
+      </div>
+
+      <div class="callout warning" style="margin-top:14px">
+        <i class="fa-solid fa-triangle-exclamation callout-icon"></i>
+        <div><strong>Penting:</strong> Setelah paste setiap URL, klik saran yang muncul di bawah kolom (menjadi tag) atau tekan <strong>Enter</strong>. Jika tidak diklik, URL tidak akan tersimpan.</div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Tambah Threads Tester</div>
+          <div class="step-subtitle">Selama app belum di-review Meta, akses hanya untuk akun yang didaftarkan sebagai tester.</div>
+        </div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="1">Di Meta for Developers: <strong>App Roles → Roles → Add People</strong></li>
+        <li data-n="2">Pilih role <strong>Threads Tester</strong> → masukkan username Threads akun bisnis Anda → kirim undangan</li>
+        <li data-n="3">Buka aplikasi <strong>Threads di HP</strong></li>
+        <li data-n="4">Masuk ke <strong>Profil → ≡ Menu → Pengaturan → Akun → Website permissions</strong></li>
+        <li data-n="5">Buka <strong>Invites</strong> → terima undangan dari aplikasi Anda</li>
+      </ul>
+      <div class="callout info" style="margin-top:14px">
+        <i class="fa-solid fa-circle-info callout-icon"></i>
+        <div>Jika undangan tidak muncul, coba tutup dan buka kembali aplikasi Threads, atau tunggu beberapa menit lalu cek ulang.</div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Generate Token &amp; Tukar ke Token 60 Hari</div>
+          <div class="step-subtitle">Pastikan izin <code>threads_basic</code> dan <code>threads_content_publish</code> sudah aktif di Use Cases → Customize sebelum generate token.</div>
+        </div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="1">Di Use Cases → Customize: pastikan <strong>threads_basic</strong> dan <strong>threads_content_publish</strong> sudah dicentang/aktif</li>
+        <li data-n="2">Generate token awal dari halaman yang sama (atau via OAuth flow) — salin token tersebut</li>
+        <li data-n="3">Gunakan URL Builder di bawah untuk menukar ke token 60 hari dan mengecek Threads User ID</li>
+      </ul>
+
+      <div class="thr-builder">
+        <div class="thr-builder-title"><i class="fa-solid fa-wand-magic-sparkles"></i> URL Builder — Threads</div>
+
+        <div class="input-row">
+          <label class="input-label">Threads Token Awal</label>
+          <div class="input-wrap">
+            <input class="guide-input has-toggle" id="thr-token" type="password" placeholder="Paste token awal dari Use Cases → Customize..." oninput="rebuildThrUrls()" onpaste="deferTrim(this,'rebuildThrUrls')">
+            <button class="toggle-vis-btn" onclick="toggleVis('thr-token',this)"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+        <div class="input-row">
+          <label class="input-label">Threads App Secret</label>
+          <div class="input-wrap">
+            <input class="guide-input has-toggle" id="thr-secret" type="password" placeholder="Dari Use Cases → Customize → Threads app secret → Show" oninput="rebuildThrUrls()" onpaste="deferTrim(this,'rebuildThrUrls')">
+            <button class="toggle-vis-btn" onclick="toggleVis('thr-secret',this)"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+
+        <!-- URL 1: Threads User ID -->
+        <div class="thr-url-item" style="margin-top:14px">
+          <div class="thr-url-item-label"><i class="fa-solid fa-hashtag"></i> URL 1 — Cek Threads User ID</div>
+          <div class="gen-url-wrap" style="border-color:rgba(251,191,36,0.2)">
+            <div class="gen-url-text thr-url-text placeholder" id="url-thr-uid-display">Isi Threads Token Awal di atas untuk melihat URL.</div>
+            <button class="copy-url-btn" id="copy-thr-uid-btn" onclick="copyGenUrl('url-thr-uid-display','copy-thr-uid-btn')"><i class="fa-regular fa-copy"></i> Salin</button>
+          </div>
+          <div class="gen-instruction">Response berisi <code>id</code> (Threads User ID) dan <code>username</code>. Salin <code>id</code> untuk diisi di CRM.</div>
+        </div>
+
+        <!-- URL 2: Tukar Token 60 Hari -->
+        <div class="thr-url-item">
+          <div class="thr-url-item-label"><i class="fa-solid fa-rotate"></i> URL 2 — Tukar ke Token 60 Hari</div>
+          <div class="gen-url-wrap" style="border-color:rgba(251,191,36,0.2)">
+            <div class="gen-url-text thr-url-text placeholder" id="url-thr-exchange-display">Isi Threads Token Awal dan App Secret di atas untuk melihat URL.</div>
+            <button class="copy-url-btn" id="copy-thr-exchange-btn" onclick="copyGenUrl('url-thr-exchange-display','copy-thr-exchange-btn')"><i class="fa-regular fa-copy"></i> Salin</button>
+          </div>
+          <div class="gen-instruction">Response berisi <code>access_token</code> (long-lived, 60 hari) dan <code>expires_in</code>. Salin <code>access_token</code> untuk diisi di field <strong>Threads Access Token</strong> di CRM.</div>
+        </div>
+
+        <!-- URL 3: Refresh Token -->
+        <div class="thr-url-item">
+          <div class="thr-url-item-label"><i class="fa-solid fa-clock-rotate-left"></i> URL 3 — Refresh Token (perpanjang sebelum expired)</div>
+          <div class="gen-url-wrap" style="border-color:rgba(251,191,36,0.2)">
+            <div class="gen-url-text thr-url-text placeholder" id="url-thr-refresh-display">Isi Threads Token Awal di atas untuk melihat URL.</div>
+            <button class="copy-url-btn" id="copy-thr-refresh-btn" onclick="copyGenUrl('url-thr-refresh-display','copy-thr-refresh-btn')"><i class="fa-regular fa-copy"></i> Salin</button>
+          </div>
+          <div class="gen-instruction">Jalankan URL ini sebelum token 60 hari habis untuk mendapatkan token baru. Gunakan long-lived token (hasil URL 2) sebagai input, bukan token awal.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:20px">
+      <button class="cta-btn" style="width:auto;padding:12px 24px;font-size:13px" onclick="switchTab(3)">
+        Lihat Ringkasan <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════
+       TAB 4: RINGKASAN
+  ═══════════════════════════════ -->
+  <div class="tab-panel" id="panel-3">
+
+    <div class="section-card">
+      <div class="step-header">
+        <div class="step-num"><i class="fa-solid fa-list-check"></i></div>
+        <div>
+          <div class="step-title">Ringkasan — 5 Data yang Dibutuhkan CRM</div>
+          <div class="step-subtitle">Pastikan semua field berikut sudah terisi di halaman Pengaturan PA.</div>
+        </div>
+      </div>
+
+      <div class="summary-table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Field di CRM</th>
+              <th>Cara Mendapatkan</th>
+              <th>Masa Berlaku</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ig_graph_user_id</td>
+              <td>Graph API → <code style="color:#c4b5fd;font-size:11px">/{FB_PAGE_ID}?fields=instagram_business_account</code> → <code style="color:#c4b5fd;font-size:11px">instagram_business_account.id</code></td>
+              <td><span class="badge-perm permanent"><i class="fa-solid fa-infinity"></i> Permanen</span></td>
+            </tr>
+            <tr>
+              <td>ig_graph_token</td>
+              <td>Long-Lived Page Access Token dari <code style="color:#c4b5fd;font-size:11px">/me/accounts</code> → <code style="color:#c4b5fd;font-size:11px">data[].access_token</code></td>
+              <td><span class="badge-perm expiring"><i class="fa-solid fa-clock"></i> 60 hari</span></td>
+            </tr>
+            <tr>
+              <td>fb_page_id</td>
+              <td>Dari <code style="color:#c4b5fd;font-size:11px">/me/accounts</code> → <code style="color:#c4b5fd;font-size:11px">data[].id</code> (Facebook Page)</td>
+              <td><span class="badge-perm permanent"><i class="fa-solid fa-infinity"></i> Permanen</span></td>
+            </tr>
+            <tr>
+              <td>threads_access_token</td>
+              <td>Threads app → tukar via <code style="color:#c4b5fd;font-size:11px">graph.threads.net/access_token</code> → <code style="color:#c4b5fd;font-size:11px">access_token</code></td>
+              <td><span class="badge-perm expiring"><i class="fa-solid fa-clock"></i> 60 hari</span></td>
+            </tr>
+            <tr>
+              <td>threads_user_id</td>
+              <td>Threads API → <code style="color:#c4b5fd;font-size:11px">/me?fields=id,username</code> → <code style="color:#c4b5fd;font-size:11px">id</code></td>
+              <td><span class="badge-perm permanent"><i class="fa-solid fa-infinity"></i> Permanen</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout info" style="margin-top:16px">
+        <i class="fa-solid fa-lightbulb callout-icon"></i>
+        <div>CRM akan otomatis mengingatkan sebelum token expired dan membantu proses refresh. Token yang mendekati batas waktu akan muncul sebagai peringatan di dashboard PA.</div>
+      </div>
+    </div>
+
+    <!-- Token Lifetime Guide -->
+    <div class="section-card" style="margin-top:16px">
+      <div class="step-header">
+        <div class="step-num"><i class="fa-solid fa-rotate"></i></div>
+        <div>
+          <div class="step-title">Jadwal Perpanjangan Token</div>
+          <div class="step-subtitle">Token 60 hari perlu diperbarui secara berkala.</div>
+        </div>
+      </div>
+      <ul class="steps-list">
+        <li data-n="1"><strong>IG/FB Page Access Token:</strong> Gunakan kembali URL Builder di Tab 2 (Step 3) dengan token lama untuk mendapatkan token baru. Lakukan setiap ~50 hari.</li>
+        <li data-n="2"><strong>Threads Token:</strong> Gunakan URL Refresh Token (URL 3 di Tab 3 Step 4) dengan token long-lived yang ada. Token baru berlaku 60 hari dari saat refresh.</li>
+        <li data-n="3">Simpan App ID, App Secret, dan Threads App Secret di tempat yang aman (password manager) agar bisa digunakan untuk proses refresh di masa mendatang.</li>
+      </ul>
+    </div>
+
+    <!-- CTA -->
+    <button class="cta-btn" onclick="window.opener?.openPACredentialsSidebar?.() || window.history.back()">
+      <i class="fa-solid fa-check-circle"></i> Sudah Dapat Semua? Isi di Pengaturan PA →
+    </button>
+
+    <div class="callout success" style="margin-top:16px">
+      <i class="fa-solid fa-circle-check callout-icon"></i>
+      <div>
+        <strong>Setup selesai!</strong> Setelah semua field terisi dan disimpan, PA Digital Twin Anda siap memposting ke Instagram, Facebook Page, dan Threads secara otomatis dari halaman listing dan aset properti.
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="page-footer">
+  Mansion CRM &mdash; Panduan Integrasi Media Sosial &mdash; Dibuat untuk kemudahan agen properti
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════ -->
+<script>
+  // ─── Tab switching ───
+  var TOTAL_TABS = 4;
+  var currentTab = 0;
+
+  function switchTab(idx) {
+    // Panels
+    for (var i = 0; i < TOTAL_TABS; i++) {
+      var p = document.getElementById('panel-' + i);
+      var b = document.getElementById('tab-btn-' + i);
+      var step = document.querySelectorAll('.progress-step')[i];
+      if (p) p.classList.toggle('active', i === idx);
+      if (b) b.classList.toggle('active', i === idx);
+      if (step) {
+        step.classList.remove('active', 'done');
+        if (i === idx) step.classList.add('active');
+        else if (i < idx) step.classList.add('done');
+      }
+    }
+    currentTab = idx;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ─── Checklist ───
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+    updateChecklistProgress();
+  }
+
+  function updateChecklistProgress() {
+    var items = document.querySelectorAll('.checklist-item');
+    var checked = document.querySelectorAll('.checklist-item.checked').length;
+    var total = items.length;
+    document.getElementById('checklist-count').textContent = checked + ' / ' + total + ' selesai';
+    document.getElementById('checklist-bar').style.width = Math.round(checked / total * 100) + '%';
+  }
+
+  // ─── Trim helper ───
+  function deferTrim(el, rebuildFn) {
+    setTimeout(function() {
+      el.value = el.value.trim();
+      if (rebuildFn === 'rebuildUrls') rebuildUrls();
+      else if (rebuildFn === 'rebuildThrUrls') rebuildThrUrls();
+    }, 10);
+  }
+
+  // ─── Show/hide password ───
+  function toggleVis(inputId, btn) {
+    var inp = document.getElementById(inputId);
+    if (!inp) return;
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      btn.innerHTML = '<i class="fa-regular fa-eye-slash"></i>';
+    } else {
+      inp.type = 'password';
+      btn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+    }
+  }
+
+  // ─── URL Builders (IG/FB) ───
+  function rebuildUrls() {
+    var appId = (document.getElementById('fb-app-id').value || '').trim();
+    var appSecret = (document.getElementById('fb-app-secret').value || '').trim();
+    var tempToken = (document.getElementById('fb-temp-token').value || '').trim();
+    var longToken = (document.getElementById('fb-long-token').value || '').trim();
+    var pageId = (document.getElementById('fb-page-id').value || '').trim();
+    var pageToken = (document.getElementById('fb-page-token').value || '').trim();
+
+    // URL 1: Long-lived token
+    var el1 = document.getElementById('url-longtoken-display');
+    if (el1) {
+      if (appId && appSecret && tempToken) {
+        el1.textContent = 'https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=' + encodeURIComponent(appId) + '&client_secret=' + encodeURIComponent(appSecret) + '&fb_exchange_token=' + encodeURIComponent(tempToken);
+        el1.classList.remove('placeholder');
+      } else {
+        el1.textContent = 'Isi App ID, App Secret, dan Token Sementara di atas untuk melihat URL.';
+        el1.classList.add('placeholder');
+      }
+    }
+
+    // URL 2: /me/accounts
+    var el2 = document.getElementById('url-accounts-display');
+    if (el2) {
+      if (longToken) {
+        el2.textContent = 'https://graph.facebook.com/v21.0/me/accounts?access_token=' + encodeURIComponent(longToken);
+        el2.classList.remove('placeholder');
+      } else {
+        el2.textContent = 'Isi Long-Lived User Token di atas untuk melihat URL.';
+        el2.classList.add('placeholder');
+      }
+    }
+
+    // URL 3: Instagram User ID
+    var el3 = document.getElementById('url-iguid-display');
+    if (el3) {
+      if (pageId && pageToken) {
+        el3.textContent = 'https://graph.facebook.com/v21.0/' + encodeURIComponent(pageId) + '?fields=instagram_business_account&access_token=' + encodeURIComponent(pageToken);
+        el3.classList.remove('placeholder');
+      } else {
+        el3.textContent = 'Isi Facebook Page ID dan Page Access Token di atas.';
+        el3.classList.add('placeholder');
+      }
+    }
+  }
+
+  // ─── URL Builders (Threads) ───
+  function rebuildThrUrls() {
+    var token = (document.getElementById('thr-token').value || '').trim();
+    var secret = (document.getElementById('thr-secret').value || '').trim();
+
+    // URL 1: Threads User ID
+    var el1 = document.getElementById('url-thr-uid-display');
+    if (el1) {
+      if (token) {
+        el1.textContent = 'https://graph.threads.net/v1.0/me?fields=id,username&access_token=' + encodeURIComponent(token);
+        el1.classList.remove('placeholder');
+      } else {
+        el1.textContent = 'Isi Threads Token Awal di atas untuk melihat URL.';
+        el1.classList.add('placeholder');
+      }
+    }
+
+    // URL 2: Exchange for 60-day token
+    var el2 = document.getElementById('url-thr-exchange-display');
+    if (el2) {
+      if (token && secret) {
+        el2.textContent = 'https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=' + encodeURIComponent(secret) + '&access_token=' + encodeURIComponent(token);
+        el2.classList.remove('placeholder');
+      } else {
+        el2.textContent = 'Isi Threads Token Awal dan App Secret di atas untuk melihat URL.';
+        el2.classList.add('placeholder');
+      }
+    }
+
+    // URL 3: Refresh token
+    var el3 = document.getElementById('url-thr-refresh-display');
+    if (el3) {
+      if (token) {
+        el3.textContent = 'https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=' + encodeURIComponent(token);
+        el3.classList.remove('placeholder');
+      } else {
+        el3.textContent = 'Isi Threads Token Awal di atas untuk melihat URL.';
+        el3.classList.add('placeholder');
+      }
+    }
+  }
+
+  // ─── Copy helpers ───
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(function() {
+      var orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+      if (btn.classList.contains('copy-callback-btn')) {
+        btn.classList.add('copied');
+        setTimeout(function() { btn.innerHTML = '<i class="fa-regular fa-copy"></i> Salin'; btn.classList.remove('copied'); }, 2000);
+      } else {
+        setTimeout(function() { btn.innerHTML = orig; }, 2000);
+      }
+    }).catch(function() {
+      // fallback
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      var orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+      setTimeout(function() { btn.innerHTML = orig; }, 2000);
+    });
+  }
+
+  function copyGenUrl(displayId, btnId) {
+    var el = document.getElementById(displayId);
+    var btn = document.getElementById(btnId);
+    if (!el || !btn) return;
+    if (el.classList.contains('placeholder')) return;
+    var text = el.textContent;
+    navigator.clipboard.writeText(text).then(function() {
+      btn.classList.add('copied');
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin!';
+      setTimeout(function() {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<i class="fa-regular fa-copy"></i> Salin';
+      }, 2000);
+    }).catch(function() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.classList.add('copied');
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin!';
+      setTimeout(function() {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<i class="fa-regular fa-copy"></i> Salin';
+      }, 2000);
+    });
+  }
+
+  // ─── Init ───
+  document.addEventListener('DOMContentLoaded', function() {
+    updateChecklistProgress();
+    rebuildUrls();
+    rebuildThrUrls();
+  });
+</script>
+
+</body>
+</html>
