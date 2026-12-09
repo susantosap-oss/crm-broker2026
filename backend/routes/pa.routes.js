@@ -512,4 +512,84 @@ router.get('/vigen/status/:jobId', authenticate, async (req, res) => {
   }
 });
 
+// ════════════════════════════════════════════════════════
+// STORY IMAGE PROXY
+// POST /pa/story-image — build Cloudinary overlay URL & pipe hasilnya ke client
+// Body: { photoUrl, lines: { line1, line2, line3, line4 } }
+// Kenapa di backend: browser fetch Cloudinary overlay URL sering gagal (SW intercept,
+// charset encoding, Cloudinary 400 karena teks properti). Backend tidak punya masalah tsb.
+// ════════════════════════════════════════════════════════
+router.post('/story-image', authenticate, async (req, res) => {
+  try {
+    const { photoUrl, lines } = req.body;
+    if (!photoUrl) return res.status(400).json({ success: false, message: 'photoUrl wajib' });
+
+    // Encode teks untuk Cloudinary overlay — %2C dan %2F dilarang (Cloudinary decode jadi separator)
+    const enc = t => (String(t || '')).trim().slice(0, 55)
+      .replace(/[²³]/g, s => s === '²' ? '2' : '3')
+      .replace(/&/g, 'dan').replace(/'/g, '').replace(/"/g, '').replace(/#/g, '')
+      .replace(/%/g, '').replace(/\+/g, '').replace(/=/g, '').replace(/\?/g, '')
+      .replace(/,\s*/g, '_')   // koma → underscore (bukan %2C — Cloudinary decode jadi param separator)
+      .replace(/\//g, '-')     // slash → dash (bukan %2F — Cloudinary decode jadi step separator)
+      .replace(/:/g, '%3A').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/ /g, '%20');
+
+    let cloudUrl = photoUrl;
+    if (lines && photoUrl.includes('res.cloudinary.com') && photoUrl.includes('/upload/')) {
+      const e1 = enc(lines.line1);
+      const e2 = enc(lines.line2);
+      const e3 = lines.line3 ? enc(lines.line3) : '';
+      const e4 = enc(lines.line4);
+      const steps = [
+        'c_fill,ar_9:16,w_1080,f_jpg,q_90',
+        ...(e1 ? [`l_text:Arial_52_bold:${e1},co_white,e_shadow:30,w_960`,      'fl_layer_apply,g_south,y_680'] : []),
+        ...(e2 ? [`l_text:Arial_34:${e2},co_rgb:E8E8E8,e_shadow:25,w_960`,      'fl_layer_apply,g_south,y_490'] : []),
+        ...(e3 ? [`l_text:Arial_15:${e3},co_rgb:AAFFAA,e_shadow:20,w_960`,      'fl_layer_apply,g_south,y_320'] : []),
+        ...(e4 ? [`l_text:Arial_48_bold:${e4},co_rgb:FFD700,e_shadow:30,w_960`, 'fl_layer_apply,g_south,y_70']  : []),
+      ];
+      cloudUrl = photoUrl.replace('/upload/', `/upload/${steps.join('/')}/`);
+    } else if (photoUrl.includes('res.cloudinary.com') && photoUrl.includes('/upload/')) {
+      cloudUrl = photoUrl.replace('/upload/', '/upload/c_fill,ar_9:16,w_1080,f_jpg,q_90/');
+    }
+
+    console.log('[story-image] url:', cloudUrl.substring(0, 600));
+    let imgResp;
+    try {
+      imgResp = await axios.get(cloudUrl, { responseType: 'arraybuffer', timeout: 15000 });
+    } catch (e2) {
+      let errBody = e2.message;
+      if (e2.response?.data) {
+        try { errBody = Buffer.from(e2.response.data).toString('utf8').slice(0, 500); } catch {}
+      }
+      console.error('[story-image] overlay gagal:', e2.response?.status, '|', errBody);
+      const cropOnly = photoUrl.replace('/upload/', '/upload/c_fill,ar_9:16,w_1080,f_jpg,q_90/');
+      imgResp = await axios.get(cropOnly, { responseType: 'arraybuffer', timeout: 10000 });
+      console.log('[story-image] fallback crop ok');
+    }
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'private, max-age=300');
+    res.send(Buffer.from(imgResp.data));
+  } catch (e) {
+    console.error('[story-image] fatal:', e.response?.status, e.message);
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
+// ════════════════════════════════════════════════════════
+// UPLOAD PRE-BAKED STORY IMAGE
+// POST /pa/upload-story-image — terima PNG blob dari DOM canvas, upload ke Cloudinary
+// ════════════════════════════════════════════════════════
+const multer = require('multer');
+const _storyUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
+
+router.post('/upload-story-image', authenticate, _storyUpload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'File wajib' });
+    const url = await cloudinaryService.uploadStoryImage(req.file.buffer);
+    res.json({ success: true, url });
+  } catch (e) {
+    console.error('[upload-story-image]', e.message);
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
 module.exports = router;

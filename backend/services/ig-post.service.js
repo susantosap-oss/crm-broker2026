@@ -147,20 +147,48 @@ class IGPostService {
     return { success: true };
   }
 
-  // Build Cloudinary Story URL: crop 9:16 + tempel teks overlay di bawah foto
+  // Build Cloudinary Story URL: crop 9:16 + 4-baris overlay (tipe, lokasi, spek, harga)
+  // overlayText: JSON string {line1,line2,line3,line4} atau plain text (fallback)
   _toStoryUrl(url, overlayText) {
     if (!url) return url;
     if (this._isVideo(url)) return url;
     const isCloudinary = url.includes('res.cloudinary.com');
-    const crop = 'c_fill,ar_9:16,w_1080';
-    if (!isCloudinary || !overlayText?.trim()) {
-      return isCloudinary ? url.replace('/upload/', `/upload/${crop}/`) : url;
+    // f_jpg,q_90: Cloudinary serve WebP ke browser modern — Instagram Stories butuh JPEG/PNG
+    const crop = 'c_fill,ar_9:16,w_1080,f_jpg,q_90';
+    if (!isCloudinary) return url;
+    if (overlayText === '__baked__') return url;
+
+    if (!overlayText?.trim()) return url.replace('/upload/', `/upload/${crop}/`);
+
+    let lines;
+    try { lines = JSON.parse(overlayText); } catch { lines = null; }
+
+    const enc = t => (t || '').trim().slice(0, 55)
+      .replace(/[²³]/g, s => s === '²' ? '2' : '3')
+      .replace(/&/g, 'dan').replace(/'/g, '').replace(/#/g, '').replace(/%/g, '')
+      .replace(/,\s*/g, '_')   // koma → underscore (bukan %2C)
+      .replace(/\//g, '-')     // slash → dash (bukan %2F)
+      .replace(/:/g, '%3A').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/ /g, '%20');
+
+    if (lines?.line1) {
+      const e1 = enc(lines.line1), e2 = enc(lines.line2);
+      const e3 = lines.line3 ? enc(lines.line3) : '';
+      const e4 = enc(lines.line4);
+      const steps = [
+        crop,
+        ...(e1 ? [`l_text:Arial_52_bold:${e1},co_white,e_shadow:30,w_960`,      'fl_layer_apply,g_south,y_680'] : []),
+        ...(e2 ? [`l_text:Arial_34:${e2},co_rgb:E8E8E8,e_shadow:25,w_960`,      'fl_layer_apply,g_south,y_490'] : []),
+        ...(e3 ? [`l_text:Arial_15:${e3},co_rgb:AAFFAA,e_shadow:20,w_960`,      'fl_layer_apply,g_south,y_320'] : []),
+        ...(e4 ? [`l_text:Arial_48_bold:${e4},co_rgb:FFD700,e_shadow:30,w_960`, 'fl_layer_apply,g_south,y_70']  : []),
+      ];
+      return url.replace('/upload/', `/upload/${steps.join('/')}/`);
     }
+
+    // Fallback: plain text overlay (1 baris, tanpa background bar)
     const raw = overlayText.trim().replace(/[\r\n]+/g, ' · ').slice(0, 100);
-    const encoded = raw.replace(/,/g, '%2C').replace(/\//g, '%2F').replace(/ /g, '_');
-    const bgLayer  = 'l_color:rgb:000000,o_55,c_fill,w_1080,h_220,g_south';
-    const txtLayer = `l_text:arial_38_bold:${encoded},co_white,g_south,y_90,w_1000,c_fit`;
-    return url.replace('/upload/', `/upload/${crop}/${bgLayer}/${txtLayer}/`);
+    const encoded = enc(raw);
+    const txtLayer = `l_text:Arial_38_bold:${encoded},co_white,e_shadow:50,g_south,y_90,w_1000`;
+    return url.replace('/upload/', `/upload/${crop}/${txtLayer}/fl_layer_apply,g_south,y_90/`);
   }
 
   // Tunggu 3 detik lalu cek status container gambar — deteksi ERROR sebelum publish

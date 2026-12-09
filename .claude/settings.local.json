@@ -206,7 +206,8 @@
       "Bash(awk '/function navigateTo/,/^}/' /c/Users/mansion/crm-broker2026/frontend/js/app.js)",
       "Bash(sb-wag)",
       "Bash(updateUIForRole\" | head -30)",
-      "mcp__claude_ai_Google_Drive__read_file_content"
+      "mcp__claude_ai_Google_Drive__read_file_content",
+      "Bash(echo \"Exit: $?\")"
     ]
   }
 }

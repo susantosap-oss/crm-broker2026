@@ -1636,19 +1636,26 @@ function openIGPostModal(listingId, type, captionOverride) {
   const asset        = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
   const title        = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
   const isThreads    = type === 'threads_post';
+  const isStory      = type === 'ig_story';
   const maxCaption   = isThreads ? 500 : 2200;
   const caption      = (captionOverride || listing?.Caption_Sosmed || listing?.Caption || project?.Deskripsi || '').slice(0, maxCaption);
   const photos       = _igCollectPhotos(listingId);
   const hasPhotos    = photos.length > 0;
-  const multiPhoto   = type !== 'ig_story'; // Story tidak mendukung carousel
+  const multiPhoto   = !isStory; // Story tidak mendukung carousel
 
-  const typeLabel = isThreads ? 'Threads' : type === 'ig_reels' ? 'Instagram Post / Reels' : 'Instagram Story';
-  const typeIcon  = isThreads ? '🧵' : type === 'ig_reels' ? '🎬' : '📸';
+  const typeLabel = isThreads ? 'Threads' : isStory ? 'Instagram Story' : 'Instagram Post / Reels';
+  const typeIcon  = isThreads ? '🧵' : isStory ? '📸' : '🎬';
   const mediaHint = isThreads
     ? 'Threads: foto JPG/PNG (1–10, carousel) · video MP4 ≤5 menit'
-    : type === 'ig_story'
-      ? 'Story: video ≤15 dtk (9:16) · atau gambar JPG/PNG (rasio 9:16 optimal)'
+    : isStory
+      ? 'Story: foto JPG/PNG (9:16 optimal) · video MP4 ≤15 dtk'
       : 'Foto 1 → post feed · 2–10 foto → carousel · video MP4 ≤90 dtk → Reels';
+
+  // Overlay preview untuk IG Story
+  const storyKind = listing ? 'listing' : (project ? 'project' : 'asset');
+  const storyData = listing || project || (window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null);
+  const storyLines = (isStory && storyData && typeof _buildStoryLines === 'function')
+    ? _buildStoryLines(storyKind, storyData) : null;
 
   const escapedId    = listingId.replace(/'/g, "\\'");
   const escapedType  = type.replace(/'/g, "\\'");
@@ -1725,6 +1732,29 @@ function openIGPostModal(listingId, type, captionOverride) {
           </div>`}
         </div>
 
+        ${isStory ? `
+        <div class="pa-form-group">
+          <label style="font-size:11px;color:#94a3b8;font-weight:600">📌 OVERLAY OTOMATIS (tempel di foto)</label>
+          <div style="background:rgba(0,0,0,0.5);border-radius:8px;padding:11px 13px;display:flex;flex-direction:column;gap:4px;border:1px solid rgba(255,255,255,0.08)">
+            ${storyLines ? `
+            <div style="font-size:17px;font-weight:700;color:#fff">${(storyLines.line1||'').replace(/</g,'&lt;')}</div>
+            <div style="font-size:13px;color:#E8E8E8">${(storyLines.line2||'').replace(/</g,'&lt;')}</div>
+            ${storyLines.line3 ? `<div style="font-size:11px;color:#C0C0C0">${storyLines.line3.replace(/</g,'&lt;')}</div>` : ''}
+            <div style="font-size:15px;font-weight:700;color:#FFD700">${(storyLines.line4||'').replace(/</g,'&lt;')}</div>
+            ` : '<div style="font-size:12px;color:#94a3b8">Data tidak tersedia</div>'}
+          </div>
+          <div class="pa-hint">Overlay di-generate otomatis dari data listing · tidak perlu isi caption</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="pa-btn-primary" onclick="_openStoryInInstagram('${escapedId}')">
+            🎵 Buka di Instagram (+BGM)
+          </button>
+          <button class="pa-btn-secondary" onclick="addToIGQueueAndShow('${escapedId}','ig_story')">
+            📤 Post via API (tanpa BGM)
+          </button>
+        </div>
+        ` : `
         <div class="pa-form-group">
           <label>Caption ${isThreads ? 'Threads' : 'Instagram'}</label>
           <textarea class="pa-textarea" id="ig-caption-input" rows="4" maxlength="${maxCaption}"
@@ -1741,6 +1771,7 @@ function openIGPostModal(listingId, type, captionOverride) {
             ${typeIcon} Lanjut &amp; Jalankan
           </button>
         </div>
+        `}
 
       </div>
     </div>
@@ -1903,7 +1934,45 @@ function _resolveMediaOrBlock(media, listingId) {
   return { url, mediaType: 'image' };
 }
 
-function addToIGQueue(listingId, type) {
+async function _buildStoryQueueItem(listingId, media, title, caption, listing, project, asset) {
+  const photoUrl = media.url || listing?.Foto_Utama_URL || project?.Foto_1_URL || asset?.Foto_1_URL || '';
+  if (!photoUrl) return { error: 'Foto tidak tersedia untuk story' };
+
+  const kind  = listing ? 'listing' : (project ? 'project' : 'asset');
+  const data  = listing || project || asset;
+  const lines = (data && typeof _buildStoryLines === 'function') ? _buildStoryLines(kind, data) : {};
+  const opts  = {
+    status:   (listing?.Status_Transaksi || (asset ? 'LELANG' : 'JUAL') || '').toUpperCase(),
+    kode:     listing?.Kode_Listing || project?.Kode_Proyek || asset?.Kode_Asset || '',
+    postMode: true,
+  };
+
+  if (typeof _captureStoryCanvas !== 'function') {
+    return { listingId, title, type: 'ig_story', caption, storyOverlayLines: lines, url: photoUrl, mediaType: 'image' };
+  }
+
+  try {
+    const canvas = await _captureStoryCanvas(photoUrl, lines, opts);
+    const blob   = await new Promise(res => canvas.toBlob(res, 'image/png', 1.0));
+    const token  = localStorage.getItem('crm_token') || sessionStorage.getItem('crm_token') || '';
+    const fd = new FormData();
+    fd.append('image', blob, 'story.png');
+    const resp = await fetch('/api/v1/pa/upload-story-image', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body: fd,
+    });
+    if (!resp.ok) throw new Error(`Upload gagal HTTP ${resp.status}`);
+    const { url: storyImageUrl } = await resp.json();
+    return { listingId, title, type: 'ig_story', caption: null, storyImageUrl, url: storyImageUrl, mediaType: 'image' };
+  } catch (e) {
+    console.error('[StoryQueue] canvas/upload gagal:', e.message, '— fallback overlay');
+    const storyOverlayLines = lines;
+    return { listingId, title, type: 'ig_story', caption, storyOverlayLines, url: photoUrl, mediaType: 'image' };
+  }
+}
+
+async function addToIGQueue(listingId, type) {
   let media = _igGetMediaInput();
   if (media.error) { _showPAToast(media.error, 'error'); return; }
   media = _resolveMediaOrBlock(media, listingId);
@@ -1915,13 +1984,26 @@ function addToIGQueue(listingId, type) {
   const asset   = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
   const title   = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
 
-  _igQueue.push({ listingId, title, type, caption, ...media });
+  if (type === 'ig_story' && !media.file && media.mediaType !== 'video') {
+    _showPAToast('⏳ Menyiapkan story image...', 'info');
+    const queueItem = await _buildStoryQueueItem(listingId, media, title, caption, listing, project, asset);
+    if (queueItem.error) { _showPAToast(queueItem.error, 'error'); return; }
+    _igQueue.push(queueItem);
+  } else {
+    let storyOverlayLines = null;
+    if (type === 'ig_story') {
+      const kind = listing ? 'listing' : (project ? 'project' : 'asset');
+      const data = listing || project || asset;
+      if (data && typeof _buildStoryLines === 'function') storyOverlayLines = _buildStoryLines(kind, data);
+    }
+    _igQueue.push({ listingId, title, type, caption, storyOverlayLines, ...media });
+  }
   document.getElementById('pa-ig-modal')?.remove();
   _renderIGQueueBadge();
   _showPAToast(`➕ Ditambahkan ke queue! Total: ${_igQueue.length} post.`, 'success');
 }
 
-function addToIGQueueAndShow(listingId, type) {
+async function addToIGQueueAndShow(listingId, type) {
   let media = _igGetMediaInput();
   if (media.error) { _showPAToast(media.error, 'error'); return; }
   media = _resolveMediaOrBlock(media, listingId);
@@ -1933,7 +2015,20 @@ function addToIGQueueAndShow(listingId, type) {
   const asset   = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
   const title   = listing?.Judul || project?.Nama_Proyek || asset?.Nama_Asset || listingId;
 
-  _igQueue.push({ listingId, title, type, caption, ...media });
+  if (type === 'ig_story' && !media.file && media.mediaType !== 'video') {
+    _showPAToast('⏳ Menyiapkan story image...', 'info');
+    const queueItem = await _buildStoryQueueItem(listingId, media, title, caption, listing, project, asset);
+    if (queueItem.error) { _showPAToast(queueItem.error, 'error'); return; }
+    _igQueue.push(queueItem);
+  } else {
+    let storyOverlayLines = null;
+    if (type === 'ig_story') {
+      const kind = listing ? 'listing' : (project ? 'project' : 'asset');
+      const data = listing || project || asset;
+      if (data && typeof _buildStoryLines === 'function') storyOverlayLines = _buildStoryLines(kind, data);
+    }
+    _igQueue.push({ listingId, title, type, caption, storyOverlayLines, ...media });
+  }
   document.getElementById('pa-ig-modal')?.remove();
   _renderIGQueueBadge();
   _showIGQueuePanel();
@@ -2075,12 +2170,13 @@ async function submitIGQueue() {
       }
 
       await window.API.post('/pa/trigger', {
-        type:             item.type,
-        listing_id:       item.listingId,
-        video_url:        mediaUrl,
-        media_urls:       item.urls?.length > 1 ? item.urls : undefined,
-        media_type:       mediaType,
-        caption_override: item.caption || undefined,
+        type:               item.type,
+        listing_id:         item.listingId,
+        video_url:          item.storyImageUrl || mediaUrl,
+        media_urls:         item.urls?.length > 1 ? item.urls : undefined,
+        media_type:         mediaType,
+        caption_override:   item.caption || undefined,
+        story_overlay_text: item.storyImageUrl ? '__baked__' : (item.storyOverlayLines ? JSON.stringify(item.storyOverlayLines) : undefined),
       });
       success++;
     } catch (e) {

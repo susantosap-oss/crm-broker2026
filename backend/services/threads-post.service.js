@@ -106,6 +106,15 @@ class ThreadsPostService {
     return /\.(mp4|mov|avi|webm)(\?|$)/i.test(url || '');
   }
 
+  async refreshToken(accessToken) {
+    const { data } = await axios.get(`${BASE}/refresh_access_token`, {
+      params: { grant_type: 'th_refresh_token', access_token: accessToken },
+    });
+    // data: { access_token, token_type, expires_in }
+    if (!data?.access_token) throw new Error('Threads refresh API tidak mengembalikan token baru');
+    return data.access_token;
+  }
+
   classifyError(e) {
     const apiErr  = e.response?.data?.error;
     const code    = apiErr?.code;

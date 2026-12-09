@@ -333,6 +333,26 @@ class CloudinaryService {
     const encoded = encodeURIComponent(text);
     return url.replace('/upload/', `/upload/l_text:Arial_28_bold:${encoded},co_white,o_50,g_south_east,x_10,y_10/`);
   }
+
+  async uploadStoryImage(buffer) {
+    const { Readable } = require('stream');
+    return new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'image',
+          folder:        `${ROOT}/pa_story_temp`,
+          public_id:     `story_${Date.now()}`,
+          overwrite:     false,
+          tags:          ['pa_story_temp'],
+        },
+        (error, result) => {
+          if (error) return reject(error);
+          resolve(result.secure_url);
+        }
+      );
+      Readable.from(buffer).pipe(stream);
+    });
+  }
 }
 
 // ── Private Helpers ────────────────────────────────────────

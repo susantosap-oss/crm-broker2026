@@ -448,6 +448,7 @@ const COLUMNS = {
     'FB_Page_ID',            // T  Facebook Page ID (token sama dengan IG Graph)
     'Threads_User_ID',       // U  Threads User ID (opsional, auto-resolve via /me)
     'Threads_Access_Token',  // V  Long-lived Threads token (60 hari)
+    'Threads_Token_Issued_At', // W  ISO timestamp kapan token terakhir disimpan/di-refresh
   ],
 
   // ★ PA_JOBS — Tracking semua job OpenClaw

@@ -1209,7 +1209,7 @@ async function openListingDetail(id) {
         <button onclick="_openListingIGModal('ig_reels')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
           🎬 IG Post/Reels
         </button>
-        <button onclick="_openListingIGModal('ig_story')" style="display:none;padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;align-items:center;justify-content:center;gap:4px">
+        <button onclick="_openListingIGModal('ig_story')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
           📸 IG Story
         </button>
         <button onclick="_openListingFBModal()" style="padding:11px 6px;border-radius:12px;background:rgba(66,103,178,0.1);border:1px solid rgba(66,103,178,0.25);color:#7b9fd4;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
@@ -1264,13 +1264,28 @@ async function _loadListingShareStats(listingId) {
 // PA INTEGRATION — AYDA Caption Builders + Wrappers
 // ─────────────────────────────────────────────────────────
 
+// Helper: ambil nilai spec dari kolom sheet, fallback regex dari teks Deskripsi/Notes
+function _specFromText(o, { lt: fLt, lb: fLb, kt: fKt, km: fKm, ln: fLn, gr: fGr } = {}) {
+  const raw = o.Deskripsi || o.Keterangan_Debitur || o.Notes || '';
+  const px  = (re) => { const m = raw.match(re); return m ? m[1] : ''; };
+  return {
+    lt: fLt || px(/LT[:\s]*(\d+)/i),
+    lb: fLb || px(/LB[:\s]*(\d+)/i),
+    kt: fKt || px(/(\d+(?:[+\-]\d+)?)\s*KT/i),
+    km: fKm || px(/(\d+(?:[+\-]\d+)?)\s*KM/i),
+    ln: fLn || px(/(\d+)\s*lantai/i),
+    gr: fGr || px(/(\d+)\s*garasi/i),
+  };
+}
+
 function _buildListingCaption(listing) {
   const tipe  = listing.Tipe_Properti || 'Properti';
   const trans = listing.Status_Transaksi === 'Sewa' ? 'Disewa' : 'Dijual';
-  const lt    = listing.Luas_Tanah    ? `LT ${listing.Luas_Tanah} m²`    : '';
-  const lb    = listing.Luas_Bangunan ? `LB ${listing.Luas_Bangunan} m²` : '';
-  const kt    = listing.Kamar_Tidur   ? `🛏️ ${listing.Kamar_Tidur} KT`   : '';
-  const km    = listing.Kamar_Mandi   ? `🚿 ${listing.Kamar_Mandi} KM`   : '';
+  const _sp   = _specFromText(listing, { lt: listing.Luas_Tanah, lb: listing.Luas_Bangunan, kt: listing.Kamar_Tidur, km: listing.Kamar_Mandi, ln: listing.Lantai, gr: listing.Garasi });
+  const lt    = _sp.lt ? `LT ${_sp.lt} m²`    : '';
+  const lb    = _sp.lb ? `LB ${_sp.lb} m²`    : '';
+  const kt    = _sp.kt ? `🛏️ ${_sp.kt} KT`   : '';
+  const km    = _sp.km ? `🚿 ${_sp.km} KM`   : '';
   const kec    = listing.Kecamatan || '';
   const kotaNm = listing.Kota || '';
   const lokasi = [kec, kotaNm].filter(Boolean).join(', ');
@@ -1303,8 +1318,9 @@ function _buildListingCaption(listing) {
 
 function _buildAssetCaption(asset) {
   const tipe  = asset.Tipe_Properti || 'Properti';
-  const lt    = asset.Luas_Tanah    ? `LT ${asset.Luas_Tanah} m²`    : '';
-  const lb    = asset.Luas_Bangunan ? `LB ${asset.Luas_Bangunan} m²` : '';
+  const _sp   = _specFromText(asset, { lt: asset.Luas_Tanah, lb: asset.Luas_Bangunan });
+  const lt    = _sp.lt ? `LT ${_sp.lt} m²`    : '';
+  const lb    = _sp.lb ? `LB ${_sp.lb} m²`    : '';
   const kec    = asset.Kecamatan || '';
   const kotaNm = asset.Kota || '';
   const lokasi = [kec, kotaNm].filter(Boolean).join(', ');
@@ -1382,53 +1398,244 @@ function _buildProjectCaption(project) {
 
 // Caption ringkas Threads (maks 500 karakter, 1 topic tag)
 // kind: 'listing' | 'asset' | 'project'
+// Ekstrak nama kompleks/kawasan dari Deskripsi listing.
+// Cari kata-kata Title Case setelah "di" — berhenti di kata huruf kecil/tanda baca.
+function _extractKompleks(deskripsi, kota) {
+  if (!deskripsi) return '';
+  const m = deskripsi.match(/\bdi\s+([A-Z][a-zA-Z0-9]+(?: [A-Z][a-zA-Z0-9]+){1,4})/);
+  if (!m) return '';
+  let name = m[1].trim();
+  // Strip nama kota jika muncul di akhir (menghindari duplikasi)
+  if (kota && name.toLowerCase().endsWith(kota.toLowerCase())) {
+    name = name.slice(0, -kota.length).trim().replace(/,\s*$/, '').trim();
+  }
+  // Abaikan jika hanya 1 kata (kemungkinan hanya nama kota)
+  if (!name.includes(' ')) return '';
+  return name;
+}
+
 function _buildThreadsCaption(kind, o) {
   const noWa  = (STATE.user?.no_wa_biz || STATE.user?.no_wa || '').replace(/\D/g, '').replace(/^0/, '62');
+  const nama  = STATE.user?.nama || '';
   const kec   = o.Kecamatan || '';
   const kotaN = o.Kota || '';
   const lok   = [kec, kotaN].filter(Boolean).join(', ');
-  const tag   = kotaN ? ' #properti' + kotaN.toLowerCase().replace(/\s+/g, '') : ' #properti';
-  const wa    = noWa ? `wa.me/${noWa}` : (STATE.user?.nama || '');
+  const tag   = kotaN ? '#properti' + kotaN.toLowerCase().replace(/\s+/g, '') : '#properti';
+  const kontakLines = ['Survei & Info :', nama, noWa ? `wa.me/${noWa}` : ''].filter(Boolean);
   const L = [];
 
   if (kind === 'listing') {
-    const tipe  = o.Tipe_Properti || 'Properti';
-    const trans = o.Status_Transaksi === 'Sewa' ? 'Disewa' : 'Dijual';
-    const harga = o.Harga_Format || (o.Harga ? formatRupiah(o.Harga) : '');
-    const luas  = [o.Luas_Tanah ? `LT ${o.Luas_Tanah} m²` : '', o.Luas_Bangunan ? `LB ${o.Luas_Bangunan} m²` : ''].filter(Boolean).join(' / ');
-    const kamar = [o.Kamar_Tidur ? `🛏️ ${o.Kamar_Tidur} KT` : '', o.Kamar_Mandi ? `🚿 ${o.Kamar_Mandi} KM` : ''].filter(Boolean).join(' · ');
-    const sert  = o.Sertifikat || o.Sertifikat_Tanah || '';
-    L.push(`🔥 ${tipe} ${trans}${lok ? ' di ' + lok : ''}`);
-    if (o.Judul) L.push(`📌 ${o.Judul}`);
+    const tipe   = o.Tipe_Properti || 'Properti';
+    const trans  = o.Status_Transaksi === 'Sewa' ? 'Disewa' : 'Dijual';
+    const harga  = o.Harga_Format || (o.Harga ? formatRupiah(o.Harga) : '');
+
+    // Lokasi: coba nama kompleks dari Deskripsi, fallback ke Kecamatan+Kota
+    const kompleks = _extractKompleks(o.Deskripsi || '', kotaN);
+    const lokLine  = kompleks ? [kompleks, kotaN].filter(Boolean).join(', ') : lok;
+
+    // Spesifikasi: pakai kolom sheet, fallback extract dari Deskripsi
+    const _desk = o.Deskripsi || '';
+    const _px   = (re) => { const m = _desk.match(re); return m ? m[1] : ''; };
+    const lt = o.Luas_Tanah    || _px(/LT[:\s]*(\d+)/i);
+    const lb = o.Luas_Bangunan || _px(/LB[:\s]*(\d+)/i);
+    const ln = o.Lantai        || _px(/(\d+)\s*lantai/i);
+    const kt = o.Kamar_Tidur   || _px(/(\d+(?:[+\-]\d+)?)\s*KT/i);
+    const km = o.Kamar_Mandi   || _px(/(\d+(?:[+\-]\d+)?)\s*KM/i);
+    const gr = o.Garasi        || _px(/(\d+)\s*garasi/i);
+
+    const spekParts = [
+      lt ? `LT ${lt} m²`   : '',
+      lb ? `LB ${lb} m²`   : '',
+      ln ? `${ln} Lantai`  : '',
+      kt ? `${kt} KT`      : '',
+      km ? `${km} KM`      : '',
+      gr ? `${gr} Garasi`  : '',
+    ].filter(Boolean);
+
+    L.push(`🔥 ${tipe} ${trans}${lokLine ? ' di ' + lokLine : ''}`);
     L.push('');
-    if (luas || kamar) L.push(['📐 ' + luas, kamar].filter(s => s && s !== '📐 ').join(' · '));
-    if (sert) L.push(`📜 ${sert}`);
+    if (spekParts.length) L.push(`📐 ${spekParts.join(' · ')}`);
     L.push(`💰 ${harga ? harga + ' (Nego)' : 'Hubungi Agen'}`);
-    L.push('', `Survei & info lengkap: ${wa}`);
+    L.push('', ...kontakLines);
   } else if (kind === 'asset') {
     let label = (o.Label_Asset || '').trim();
     if (label === 'Cassie') label = 'Cessie';
     if (!label) label = 'Lelang';
-    const luas = [o.Luas_Tanah ? `LT ${o.Luas_Tanah} m²` : '', o.Luas_Bangunan ? `LB ${o.Luas_Bangunan} m²` : ''].filter(Boolean).join(' | ');
-    L.push(`🚨 Aset ${label}${lok ? ' di ' + lok : ''} — Harga di Bawah Pasar!`);
+    const tipe = o.Tipe_Properti || '';
+    const luas = [o.Luas_Tanah ? `LT ${o.Luas_Tanah} m²` : '', o.Luas_Bangunan ? `LB ${o.Luas_Bangunan} m²` : ''].filter(Boolean).join(' / ');
+    const hargaLimit  = o.Harga_Limit_Format || '';
+    const hargaPasar  = o.Est_Harga_Pasar_Format || '';
+    L.push(`🚨 Aset ${label}${tipe ? ' ' + tipe : ''}${lok ? ' di ' + lok : ''} — Harga di Bawah Pasar!`);
     if (o.Nama_Asset) L.push(`📌 ${o.Nama_Asset}`);
     L.push('');
     if (luas) L.push(`📐 ${luas}`);
     if (o.Sertifikat) L.push(`📜 ${o.Sertifikat}`);
-    L.push(`💰 Harga Limit ${o.Harga_Limit_Format || 'Hubungi Agen'}`);
-    L.push('', `Info mekanisme pembelian: ${wa}`);
+    L.push(`💰 Harga Limit: ${hargaLimit || 'Hubungi Agen'}`);
+    if (hargaPasar) L.push(`📊 Est. Harga Pasar: ${hargaPasar}`);
+    L.push('', ...kontakLines);
   } else {
     const harga = o.Harga_Format || (o.Harga_Mulai ? formatRupiah(o.Harga_Mulai) : '');
+    const tipe  = o.Tipe_Properti || 'Hunian';
     L.push(`🏡 ${o.Nama_Proyek || 'Proyek Baru'}${o.Nama_Developer ? ' by ' + o.Nama_Developer : ''}${lok ? ' — ' + lok : ''}`);
     L.push('');
-    L.push(`${o.Tipe_Properti || 'Hunian'} baru, harga start ${harga || 'hubungi agen'}`);
+    L.push(`${tipe} baru, harga start ${harga || 'hubungi agen'}`);
     if (o.Cara_Bayar) L.push(`💳 ${o.Cara_Bayar}`);
-    L.push('', `Pricelist & jadwal survei: ${wa}`);
+    if (lok) L.push(`📍 ${lok}`);
+    L.push('', ...kontakLines);
   }
 
   let c = L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  if ((c + '\n\n' + tag.trim()).length <= 500) c += '\n\n' + tag.trim();
+  if ((c + '\n\n' + tag).length <= 500) c += '\n\n' + tag;
   return c.slice(0, 500);
+}
+
+// ─── IG Story Helper Functions ─────────────────────────────────────────────
+
+// Bangun 4 baris overlay untuk IG Story (tipe, lokasi, spek ringkas, harga)
+function _buildStoryLines(kind, data) {
+  const kec  = data.Kecamatan || '';
+  const kota = data.Kota || '';
+  const lok  = [kec, kota].filter(Boolean).join(', ');
+
+  if (kind === 'listing') {
+    const tipe  = data.Tipe_Properti || 'Properti';
+    const trans = data.Status_Transaksi === 'Sewa' ? 'Disewa' : 'Dijual';
+    const _sp   = _specFromText(data, { lt: data.Luas_Tanah, lb: data.Luas_Bangunan, kt: data.Kamar_Tidur });
+    const spek  = [
+      _sp.lt ? `LT ${_sp.lt}m2` : '',
+      _sp.lb ? `LB ${_sp.lb}m2` : '',
+      _sp.kt ? `${_sp.kt} KT`   : '',
+    ].filter(Boolean).join(' / ');
+    const harga = data.Harga_Format || (data.Harga && typeof formatRupiah === 'function' ? formatRupiah(data.Harga) : 'Hub. Agen');
+    return { line1: `${tipe} ${trans}`, line2: lok, line3: spek, line4: harga };
+  } else if (kind === 'asset') {
+    let label = (data.Label_Asset || '').trim();
+    if (label === 'Cassie') label = 'Cessie';
+    if (!label) label = 'Lelang';
+    const tipe  = data.Tipe_Properti || '';
+    const _sp2  = _specFromText(data, { lt: data.Luas_Tanah, lb: data.Luas_Bangunan });
+    const spek  = [
+      _sp2.lt ? `LT ${_sp2.lt}m2` : '',
+      _sp2.lb ? `LB ${_sp2.lb}m2` : '',
+    ].filter(Boolean).join(' / ');
+    return { line1: `Aset ${label}${tipe ? ' ' + tipe : ''}`, line2: lok, line3: spek, line4: data.Harga_Limit_Format || 'Hub. Agen' };
+  } else {
+    const tipe  = data.Tipe_Properti || 'Hunian';
+    const harga = data.Harga_Format || (data.Harga_Mulai && typeof formatRupiah === 'function' ? formatRupiah(data.Harga_Mulai) : 'Hub. Agen');
+    return { line1: data.Nama_Proyek || tipe, line2: lok, line3: tipe, line4: `Start ${harga}` };
+  }
+}
+
+// Build Cloudinary URL dengan 4-baris overlay di bagian bawah foto (crop 9:16)
+// f_jpg,q_90 wajib: Cloudinary default serve WebP ke Chrome — Instagram Stories tidak terima WebP
+function _buildStoryOverlayUrl(photoUrl, lines) {
+  if (!photoUrl || !photoUrl.includes('res.cloudinary.com') || !photoUrl.includes('/upload/')) return photoUrl;
+  const enc = t => (t || '').trim().slice(0, 55)
+    .replace(/[²³]/g, s => s === '²' ? '2' : '3')
+    .replace(/&/g, 'dan').replace(/'/g, '').replace(/"/g, '').replace(/#/g, '')
+    .replace(/%/g, '').replace(/\+/g, '').replace(/=/g, '').replace(/\?/g, '')
+    .replace(/,\s*/g, '_')   // koma → underscore (bukan %2C — Cloudinary decode jadi separator)
+    .replace(/\//g, '-')     // slash → dash (bukan %2F)
+    .replace(/:/g, '%3A').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/ /g, '%20');
+  const e1 = enc(lines.line1), e2 = enc(lines.line2);
+  const e3 = lines.line3 ? enc(lines.line3) : '';
+  const e4 = enc(lines.line4);
+  const steps = [
+    'c_fill,ar_9:16,w_1080,f_jpg,q_90',
+    ...(e1 ? [`l_text:Arial_52_bold:${e1},co_white,e_shadow:30,w_960`,      'fl_layer_apply,g_south,y_680'] : []),
+    ...(e2 ? [`l_text:Arial_34:${e2},co_rgb:E8E8E8,e_shadow:25,w_960`,      'fl_layer_apply,g_south,y_490'] : []),
+    ...(e3 ? [`l_text:Arial_15:${e3},co_rgb:AAFFAA,e_shadow:20,w_960`,      'fl_layer_apply,g_south,y_320'] : []),
+    ...(e4 ? [`l_text:Arial_48_bold:${e4},co_rgb:FFD700,e_shadow:30,w_960`, 'fl_layer_apply,g_south,y_70']  : []),
+  ];
+  return photoUrl.replace('/upload/', `/upload/${steps.join('/')}/`);
+}
+
+// Buka Instagram Stories app dengan foto overlay
+// Android: Web Share API → native sheet → pilih IG Stories
+// iOS    : instagram-stories:// deep link
+// Fallback: download foto + buka Instagram manual
+async function _openStoryInInstagram(listingId) {
+  const photos  = typeof _igCollectPhotos === 'function' ? _igCollectPhotos(listingId) : [];
+  const listing = (window._allListings || []).find(l => l.ID === listingId);
+  const project = (window._projectsData || []).find(p => p.ID === listingId);
+  const asset   = window._currentPAAsset?.ID === listingId ? window._currentPAAsset : null;
+
+  let photoUrl = '';
+  const selectedGrid = document.querySelector('.pa-photo-item.selected');
+  const urlInput     = document.getElementById('ig-media-url');
+  if (selectedGrid)                 photoUrl = selectedGrid.dataset.url || '';
+  else if (urlInput?.value?.trim()) photoUrl = urlInput.value.trim();
+  else if (photos.length > 0)       photoUrl = photos[0];
+
+  if (!photoUrl) {
+    if (typeof _showPAToast === 'function') _showPAToast('Pilih foto terlebih dahulu', 'error');
+    return;
+  }
+
+  const kind = listing ? 'listing' : (project ? 'project' : 'asset');
+  const data = listing || project || asset;
+  const lines = data ? _buildStoryLines(kind, data) : null;
+
+  document.getElementById('pa-ig-modal')?.remove();
+
+  if (typeof _showPAToast === 'function') _showPAToast('⏳ Menyiapkan foto story...', 'info');
+
+  let blob;
+  try {
+    const canvas = await _captureStoryCanvas(photoUrl, lines, {
+      status:   (listing?.Status_Transaksi || (asset ? 'LELANG' : 'JUAL')).toUpperCase(),
+      kode:     listing?.Kode_Listing || project?.Kode_Proyek || asset?.Kode_Asset || '',
+      postMode: true,
+    });
+    blob = await new Promise(res => canvas.toBlob(res, 'image/png', 1.0));
+  } catch (e) {
+    if (typeof _showPAToast === 'function')
+      _showPAToast('Gagal membuat foto story: ' + e.message, 'error');
+    return;
+  }
+  if (!blob) {
+    if (typeof _showPAToast === 'function')
+      _showPAToast('Gagal memuat foto. Periksa koneksi dan coba lagi.', 'error');
+    return;
+  }
+
+  const file = new File([blob], `ig-story-${listingId}.png`, { type: 'image/png' });
+
+  // ── Android / Desktop: Web Share API ──
+  if (navigator.share) {
+    const canFiles = typeof navigator.canShare === 'function'
+      ? navigator.canShare({ files: [file] })
+      : true;
+    if (canFiles) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return; // user cancel intentional
+        console.warn('[Story] share() gagal:', e.message);
+      }
+    }
+  }
+
+  // ── iOS: buka Instagram ──
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    window.location.href = 'instagram://';
+    return;
+  }
+
+  // ── Fallback: download foto + buka Instagram ──
+  const blobUrl = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = `ig-story-${listingId}.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+
+  if (typeof _showPAToast === 'function')
+    _showPAToast('📲 Foto tersimpan. Di Instagram: + → Story → pilih dari galeri/Downloads', 'info', 7000);
+  setTimeout(() => { window.location.href = 'instagram://'; }, 1500);
 }
 
 function _openListingThreadsModal() {
@@ -7656,7 +7863,7 @@ async function openProjectDetail(id) {
   const igStoryBtn = document.getElementById('pd-ig-story-btn');
   const fbPostBtn  = document.getElementById('pd-fb-post-btn');
   if (igReelsBtn) igReelsBtn.style.display = '';
-  if (igStoryBtn) igStoryBtn.style.display = 'none';
+  if (igStoryBtn) igStoryBtn.style.display = '';
   if (fbPostBtn)  fbPostBtn.style.display  = '';
   const threadsBtn = document.getElementById('pd-threads-btn');
   if (threadsBtn) threadsBtn.style.display = '';
@@ -11652,6 +11859,185 @@ function _trimCanvasBottom(canvas) {
   out.height = lastRow + 2;
   out.getContext('2d').drawImage(canvas, 0, 0);
   return out;
+}
+
+// ══════════════════════════════════════════════════════
+// STORY TEMPLATE ENGINE — 9:16 (360×640 → 1080×1920)
+// ══════════════════════════════════════════════════════
+
+function _renderStoryTemplate({ photoDataUrl, logoDataUrl, lines, status, kode }) {
+  const { line1, line2, line3, line4 } = lines || {};
+  const user    = STATE.user || {};
+  const statusColor = status === 'LELANG' ? '#f59e0b' : '#D4A853';
+  const agentNama   = escapeHtml(user.nama || '');
+  const agentKantor = escapeHtml((user.nama_kantor || '').replace(/^MANSION\s*:\s*/i, 'MANSION : ').trim());
+  const waNum  = (user.no_wa || '').replace(/\D/g, '');
+  const waFmt  = waNum ? escapeHtml('+' + (waNum.startsWith('62') ? waNum : '62' + waNum.replace(/^0/, ''))) : '';
+
+  // FORMAT ASLI Buat Flyer: full photo background + gradient + text overlay
+  return `<div id="story-dom" style="
+    width:360px;height:640px;position:relative;overflow:hidden;
+    background:#111;font-family:'Inter',Arial,sans-serif;flex-shrink:0;
+  ">
+    <div style="position:absolute;inset:0;background-image:url('${photoDataUrl || ''}');background-size:cover;background-position:center"></div>
+    <div style="position:absolute;top:0;left:0;right:0;height:120px;background:linear-gradient(to bottom,rgba(0,0,0,0.65) 0%,transparent 100%)"></div>
+    <div style="position:absolute;bottom:0;left:0;right:0;height:360px;background:linear-gradient(to top,rgba(0,0,0,0.92) 0%,rgba(0,0,0,0.65) 55%,transparent 100%)"></div>
+    <div style="position:absolute;top:28px;left:14px;display:flex;align-items:center;gap:8px">
+      ${logoDataUrl ? `<div style="width:22px;height:22px;flex-shrink:0;background-image:url('${logoDataUrl}');background-size:contain;background-position:center;background-repeat:no-repeat"></div>` : ''}
+      <div>
+        <div style="font-family:'DM Serif Display',Georgia,serif;font-size:13px;color:#D4A853;letter-spacing:2px;line-height:1">MANSION</div>
+        <div style="font-size:6px;color:rgba(212,168,83,0.6);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px">Properti Indonesia</div>
+      </div>
+    </div>
+    <div style="position:absolute;top:28px;right:14px;font-size:7px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:4px 9px;border:1.5px solid ${statusColor};color:${statusColor};background:rgba(0,0,0,0.3);white-space:nowrap">${escapeHtml(status || '')}</div>
+    <div style="position:absolute;bottom:52px;left:14px;right:14px;display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:17px;font-weight:700;color:#fff;line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,0.9)">${escapeHtml(line1 || '')}</div>
+      <div style="font-size:11px;color:#E8E8E8;text-shadow:0 1px 4px rgba(0,0,0,0.9)">📍 ${escapeHtml(line2 || '')}</div>
+      ${line3 ? `<div style="font-size:10px;color:#90EE90;text-shadow:0 1px 4px rgba(0,0,0,0.9)">${escapeHtml(line3)}</div>` : ''}
+      <div style="font-size:26px;font-weight:800;color:#FFD700;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,0.9);margin-top:2px">${escapeHtml(line4 || '')}</div>
+      <div style="height:1px;background:rgba(212,168,83,0.35);margin:3px 0"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:10px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.8)">${agentNama}</div>
+          ${agentKantor ? `<div style="font-size:8px;color:rgba(212,168,83,0.7);margin-top:1px">${agentKantor}</div>` : ''}
+        </div>
+        <div style="text-align:right">
+          ${waFmt ? `<div style="font-size:8px;color:rgba(255,255,255,0.5)">📱 ${waFmt}</div>` : ''}
+          ${kode ? `<div style="font-size:7px;font-weight:700;color:rgba(212,168,83,0.45);letter-spacing:0.8px;margin-top:2px">${escapeHtml(kode)}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Template khusus untuk PA posting / Buka di IG — split design agar tidak crop di editor 20:9
+function _renderStoryPostTemplate({ photoDataUrl, logoDataUrl, lines, status, kode }) {
+  const { line1, line2, line3, line4 } = lines || {};
+  const user    = STATE.user || {};
+  const statusColor = status === 'LELANG' ? '#f59e0b' : '#D4A853';
+  const agentNama   = escapeHtml(user.nama || '');
+  const agentKantor = escapeHtml((user.nama_kantor || '').replace(/^MANSION\s*:\s*/i, 'MANSION : ').trim());
+  const waNum  = (user.no_wa || '').replace(/\D/g, '');
+  const waFmt  = waNum ? escapeHtml('+' + (waNum.startsWith('62') ? waNum : '62' + waNum.replace(/^0/, ''))) : '';
+
+  return `<div id="story-dom" style="
+    width:360px;height:640px;position:relative;overflow:hidden;
+    background:#0d0d0d;font-family:'Inter',Arial,sans-serif;flex-shrink:0;
+  ">
+    <div style="position:absolute;top:0;left:0;right:0;height:460px;overflow:hidden;background:#0d0d0d;">
+      <div style="width:100%;height:100%;background-image:url('${photoDataUrl || ''}');background-size:contain;background-repeat:no-repeat;background-position:center center"></div>
+      <div style="position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px">
+        ${logoDataUrl ? `<div style="width:20px;height:20px;flex-shrink:0;background-image:url('${logoDataUrl}');background-size:contain;background-position:center;background-repeat:no-repeat"></div>` : ''}
+        <div>
+          <div style="font-family:'DM Serif Display',Georgia,serif;font-size:12px;color:#D4A853;letter-spacing:2px;line-height:1;text-shadow:0 1px 6px rgba(0,0,0,0.95)">MANSION</div>
+          <div style="font-size:5.5px;color:rgba(212,168,83,0.75);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px;text-shadow:0 1px 4px rgba(0,0,0,0.95)">Properti Indonesia</div>
+        </div>
+      </div>
+      <div style="position:absolute;top:12px;right:12px;font-size:7px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px;border:1.5px solid ${statusColor};color:${statusColor};background:rgba(0,0,0,0.5);white-space:nowrap">${escapeHtml(status || '')}</div>
+    </div>
+    <div style="position:absolute;top:460px;left:0;right:0;height:2px;background:linear-gradient(to right,#D4A853 0%,rgba(212,168,83,0.2) 100%)"></div>
+    <div style="position:absolute;top:462px;left:0;right:0;background:#0d0d0d;padding:10px 16px 10px 16px;">
+      <div style="font-size:15px;font-weight:700;color:#fff;line-height:1.1">${escapeHtml(line1 || '')}</div>
+      <div style="font-size:9.5px;color:#ccc;margin-top:3px">📍 ${escapeHtml(line2 || '')}</div>
+      ${line3 ? `<div style="font-size:8.5px;color:#90EE90;margin-top:2px">${escapeHtml(line3)}</div>` : ''}
+      <div style="font-size:21px;font-weight:800;color:#FFD700;line-height:1;margin-top:5px">${escapeHtml(line4 || '')}</div>
+      <div style="height:1px;background:rgba(212,168,83,0.3);margin:7px 0"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:9.5px;font-weight:600;color:#fff">${agentNama}</div>
+          ${agentKantor ? `<div style="font-size:7px;color:rgba(212,168,83,0.7);margin-top:1px">${agentKantor}</div>` : ''}
+        </div>
+        <div style="text-align:right">
+          ${waFmt ? `<div style="font-size:7px;color:rgba(255,255,255,0.45)">📱 ${waFmt}</div>` : ''}
+          ${kode ? `<div style="font-size:6px;font-weight:700;color:rgba(212,168,83,0.4);letter-spacing:0.8px;margin-top:2px">${escapeHtml(kode)}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function _renderStoryPreview(targetWrap, skipScale) {
+  const wrap = targetWrap || document.getElementById('flyer-preview-wrap');
+  if (!wrap || !_flyerData) return;
+
+  const d = _flyerData;
+  const lines = {
+    line1: d.tipe || '',
+    line2: d.lokasi || '',
+    line3: [d.lt && d.lt !== '—' ? 'LT ' + d.lt : '', d.lb && d.lb !== '—' ? 'LB ' + d.lb : '', d.kt && d.kt !== '—' ? d.kt + ' KT' : ''].filter(Boolean).join(' / '),
+    line4: d.harga || '',
+  };
+
+  wrap.innerHTML = _renderStoryTemplate({ photoDataUrl: d.foto_url, lines, status: d.status, kode: d.kode });
+
+  if (skipScale) return;
+
+  const W = 360, H = 640;
+  const maxW = Math.min(window.innerWidth - 48, W);
+  const scale = maxW / W;
+  const dom = document.getElementById('story-dom');
+  if (dom && scale < 1) {
+    dom.style.transform       = `scale(${scale})`;
+    dom.style.transformOrigin = 'top left';
+    wrap.style.width  = (W * scale) + 'px';
+    wrap.style.height = (H * scale) + 'px';
+  } else {
+    if (dom) { dom.style.transform = ''; dom.style.transformOrigin = ''; }
+    wrap.style.width  = '';
+    wrap.style.height = '';
+  }
+}
+
+async function _captureStoryCanvas(photoUrl, lines, opts = {}) {
+  async function _toDataUrl(url) {
+    if (!url) return null;
+    try {
+      const r = await fetch(url, { mode: 'cors', cache: 'force-cache' });
+      const b = await r.blob();
+      return await new Promise(res => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(b); });
+    } catch { return null; }
+  }
+
+  const [logoData, fotoData] = await Promise.all([
+    _toDataUrl(location.origin + '/assets/mansion-logo.png'),
+    photoUrl ? _toDataUrl(photoUrl) : Promise.resolve(null),
+  ]);
+
+  const tempWrap = document.createElement('div');
+  tempWrap.style.cssText = 'position:fixed;top:0;left:0;z-index:9999;pointer-events:none;width:360px;';
+  document.body.appendChild(tempWrap);
+
+  const _tmpl = opts.postMode ? _renderStoryPostTemplate : _renderStoryTemplate;
+  tempWrap.innerHTML = _tmpl({
+    photoDataUrl: fotoData || photoUrl,
+    logoDataUrl:  logoData,
+    lines,
+    status:       opts.status || '',
+    kode:         opts.kode   || '',
+  });
+
+  await new Promise(r => setTimeout(r, 400));
+
+  const scale = 3;
+  const W = 360, H = 640;
+
+  try {
+    const canvas = await domtoimage.toCanvas(tempWrap.firstElementChild, {
+      width:  W * scale,   // 1080
+      height: H * scale,   // 1920
+      style: {
+        width:           W + 'px',
+        transform:       `scale(${scale})`,
+        transformOrigin: 'top left',
+      },
+      bgcolor: '#111111',
+    });
+    document.body.removeChild(tempWrap);
+    return canvas;
+  } catch (e) {
+    if (document.body.contains(tempWrap)) document.body.removeChild(tempWrap);
+    throw e;
+  }
 }
 
 async function downloadFlyer() {

@@ -95,7 +95,10 @@ class PAService {
       if (ig_graph_token   !== undefined) updates[18] = ig_graph_token;    // col S
       if (fb_page_id       !== undefined) updates[19] = String(fb_page_id).trim(); // col T
       if (threads_user_id  !== undefined) updates[20] = String(threads_user_id).trim(); // col U
-      if (threads_token    !== undefined) updates[21] = String(threads_token).trim();   // col V
+      if (threads_token    !== undefined) {
+        updates[21] = String(threads_token).trim();   // col V
+        updates[22] = now;                            // col W: Threads_Token_Issued_At
+      }
       updates[9] = now;
 
       await sheetsService.updateRowCells(SHEETS.PA_CREDENTIALS, rowIdx, updates);
@@ -115,6 +118,7 @@ class PAService {
         fb_page_id ? String(fb_page_id).trim() : '', // T: FB_Page_ID
         threads_user_id ? String(threads_user_id).trim() : '', // U: Threads_User_ID
         threads_token   ? String(threads_token).trim()   : '', // V: Threads_Access_Token
+        threads_token   ? now : '',                            // W: Threads_Token_Issued_At
       ];
       await sheetsService.appendRow(SHEETS.PA_CREDENTIALS, newRow);
       return { success: true, message: 'Credentials saved' };
@@ -133,8 +137,9 @@ class PAService {
       ig_graph_user_id:  row.data[17] || '',  // col R
       ig_graph_token:    row.data[18] || '',  // col S
       fb_page_id:        row.data[19] || '',  // col T
-      threads_user_id:   row.data[20] || '',  // col U
-      threads_token:     row.data[21] || '',  // col V
+      threads_user_id:         row.data[20] || '',  // col U
+      threads_token:           row.data[21] || '',  // col V
+      threads_token_issued_at: row.data[22] || '',  // col W
     };
   }
 
@@ -875,6 +880,57 @@ class PAService {
     const rows = await sheetsService.getRows(SHEETS.PA_CREDENTIALS);
     const row  = rows.find(r => r[1] === agentId);
     return row ? (row[14] || null) : null;
+  }
+
+  /**
+   * Refresh Threads long-lived token untuk semua agen yang tokennya sudah > 30 hari.
+   * Dipanggil oleh scheduler harian — hanya bergerak jika ada token yang perlu di-refresh.
+   * Returns array hasil per agen: { agent_id, action: 'refreshed'|'skipped'|'error', reason? }
+   */
+  async refreshAllThreadsTokens() {
+    const threadsService = require('./threads-post.service');
+    const rows = await sheetsService.getRows(SHEETS.PA_CREDENTIALS);
+    const now  = Date.now();
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+    const results = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row   = rows[i];
+      const agentId     = row[1];
+      const token       = row[21] || '';
+      const issuedAtStr = row[22] || '';
+
+      if (!token) {
+        results.push({ agent_id: agentId, action: 'skipped', reason: 'no_token' });
+        continue;
+      }
+
+      const issuedAt = issuedAtStr ? new Date(issuedAtStr).getTime() : 0;
+      const tokenAge = now - issuedAt;
+
+      if (issuedAt > 0 && tokenAge < THIRTY_DAYS_MS) {
+        const daysLeft = Math.round((THIRTY_DAYS_MS - tokenAge) / 86400000);
+        results.push({ agent_id: agentId, action: 'skipped', reason: `token_fresh_${daysLeft}d_left` });
+        continue;
+      }
+
+      try {
+        const newToken  = await threadsService.refreshToken(token);
+        const nowIso    = new Date().toISOString();
+        const rowIndex  = i + 2; // +2: 1-indexed + header row
+        await sheetsService.updateRowCells(SHEETS.PA_CREDENTIALS, rowIndex, {
+          21: newToken,
+          22: nowIso,
+        });
+        results.push({ agent_id: agentId, action: 'refreshed' });
+        console.log(`[Threads Refresh] agen=${agentId} token refreshed OK`);
+      } catch (e) {
+        results.push({ agent_id: agentId, action: 'error', reason: e.message });
+        console.error(`[Threads Refresh] agen=${agentId} error: ${e.message}`);
+      }
+    }
+
+    return results;
   }
 
   async _findCredRow(agentId) {

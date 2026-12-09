@@ -280,6 +280,20 @@ app.post('/api/v1/scheduler/sync-zkomisi-elite', schedulerAuth, async (req, res)
   }
 });
 
+// Threads token auto-refresh — tiap hari 02:00 WIB, hanya refresh token yang sudah > 30 hari
+// Cron GCP: 0 19 * * *  (UTC = 02:00 WIB)
+app.post('/api/v1/scheduler/refresh-threads-tokens', schedulerAuth, async (req, res) => {
+  try {
+    const paSvc  = require('./services/pa.service');
+    const results = await paSvc.refreshAllThreadsTokens();
+    const refreshed = results.filter(r => r.action === 'refreshed').length;
+    const errors    = results.filter(r => r.action === 'error').length;
+    res.json({ success: true, message: `Threads token refresh selesai: ${refreshed} refreshed, ${errors} error`, results });
+  } catch (e) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
 // ★ Fitur 2 — Meta/Zapier Webhook + Config API
 // Semua rute webhook (meta, zapier, config) dihandle satu router
 const webhookRouter = require('./routes/meta-webhook.routes');
