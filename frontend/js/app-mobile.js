@@ -11729,6 +11729,14 @@ function _renderFlyerPreview(targetWrap, skipScale) {
     ${descHtml}
 
     <!-- AGENT -->
+    ${d.noAgentInfo ? `
+    <div style="background:#0D1526;border-top:3px solid #D4A853;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:10px;flex-shrink:0">
+      <div style="width:26px;height:26px;flex-shrink:0;background-image:url('/assets/mansion-logo.png');background-size:contain;background-position:center;background-repeat:no-repeat"></div>
+      <div>
+        <div style="font-family:'DM Serif Display',Georgia,serif;font-size:14px;color:#D4A853;letter-spacing:2px;line-height:1">MANSION</div>
+        <div style="font-size:7px;color:rgba(212,168,83,0.6);letter-spacing:2px;text-transform:uppercase;margin-top:2px">Properti Indonesia · mansionpro.id</div>
+      </div>
+    </div>` : `
     <div style="background:#0D1526;border-top:3px solid #D4A853;padding:10px 14px;display:flex;align-items:center;gap:11px;flex-shrink:0">
       <div style="width:34px;height:34px;border-radius:50%;border:1.5px solid #D4A853;background:rgba(212,168,83,0.12);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#D4A853;flex-shrink:0">${escapeHtml(initial)}</div>
       <div style="flex:1;min-width:0">
@@ -11736,7 +11744,7 @@ function _renderFlyerPreview(targetWrap, skipScale) {
         <div style="font-size:8px;color:rgba(212,168,83,0.65);margin-top:1px">${escapeHtml(kantor)}</div>
         ${waFmt ? `<div style="font-size:8px;color:rgba(255,255,255,0.4);margin-top:2px">📱 ${escapeHtml(waFmt)}</div>` : ''}
       </div>
-    </div>
+    </div>`}
 
     <!-- FOOTER -->
     <div style="background:#D4A853;padding:5px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
@@ -14555,22 +14563,23 @@ function _scOpenBuatFlyer() {
   const isPrimary = _scType === 'primary';
 
   _flyerData = {
-    foto_url:   item.foto || '',
-    foto2_url:  '',
-    status:     isAset ? 'LELANG' : 'JUAL',
-    tipe:       tipeEmoji + ' ' + (item.tipe || '').toUpperCase(),
-    harga:      item.harga_format || 'On Request',
-    judul:      item.judul_display || '',
-    lokasi:     item.lokasi || '—',
-    lt:         ltMatch ? ltMatch[1] + ' m²' : '—',
-    lb:         lbMatch ? lbMatch[1] + ' m²' : '—',
-    kt:         (isAset || isPrimary) ? null : '—',
-    km:         (isAset || isPrimary) ? null : '—',
-    isAsset:    isAset,
-    sertifikat: sertMatch,
-    deskripsi:  item.deskripsi || '',
-    kode:       item.id || '',
-    hideSpek:   isPrimary,
+    foto_url:     item.foto || '',
+    foto2_url:    '',
+    status:       isAset ? 'LELANG' : 'JUAL',
+    tipe:         tipeEmoji + ' ' + (item.tipe || '').toUpperCase(),
+    harga:        item.harga_format || 'On Request',
+    judul:        item.judul_display || '',
+    lokasi:       item.lokasi || '—',
+    lt:           ltMatch ? ltMatch[1] + ' m²' : '—',
+    lb:           lbMatch ? lbMatch[1] + ' m²' : '—',
+    kt:           (isAset || isPrimary) ? null : '—',
+    km:           (isAset || isPrimary) ? null : '—',
+    isAsset:      isAset,
+    sertifikat:   sertMatch,
+    deskripsi:    item.deskripsi || '',
+    kode:         item.id || '',
+    hideSpek:     isPrimary,
+    noAgentInfo:  true,
   };
   _flyerKode = item.id || '';
   _flyerSize = 'post';
