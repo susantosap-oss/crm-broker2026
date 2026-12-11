@@ -14344,7 +14344,7 @@ function _scOpenCaption(index) {
 
   // Set CTA URL
   const ctaEl = document.getElementById('sc-cta-url');
-  if (ctaEl) ctaEl.value = _scCurrentItem.cta_url || '';
+  if (ctaEl) { const u = _scCurrentItem.cta_url || ''; ctaEl.href = u || '#'; ctaEl.textContent = u; }
 
   // Show download button only if foto exists
   const dlBtn = document.getElementById('sc-download-foto-btn');
@@ -14477,12 +14477,17 @@ async function _scCopyCaption() {
 
 async function _scCopyLink() {
   const ctaEl = document.getElementById('sc-cta-url');
-  if (!ctaEl?.value) return showToast('Link tidak tersedia', 'warning');
+  const link  = ctaEl?.textContent?.trim() || '';
+  if (!link) return showToast('Link tidak tersedia', 'warning');
   try {
-    await navigator.clipboard.writeText(ctaEl.value);
+    await navigator.clipboard.writeText(link);
   } catch {
-    ctaEl.select();
+    const tmp = document.createElement('textarea');
+    tmp.value = link;
+    document.body.appendChild(tmp);
+    tmp.select();
     document.execCommand('copy');
+    document.body.removeChild(tmp);
   }
   showToast('Link disalin!', 'success');
 }
@@ -14491,7 +14496,7 @@ async function _scCopyAll() {
   const textarea = document.getElementById('sc-caption-output');
   const ctaEl   = document.getElementById('sc-cta-url');
   const caption = textarea?.value || '';
-  const link    = ctaEl?.value || '';
+  const link    = ctaEl?.textContent?.trim() || '';
   if (!caption || caption === 'Caption belum di-generate.') return showToast('Belum ada caption', 'warning');
   const full = link ? caption + '\n\n' + link : caption;
   try {
