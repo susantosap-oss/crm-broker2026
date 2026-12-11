@@ -14352,7 +14352,7 @@ function _scOpenCaption(index) {
 
   // Set CTA URL
   const ctaEl = document.getElementById('sc-cta-url');
-  if (ctaEl) { const u = _scCurrentItem.cta_url || ''; ctaEl.href = u || '#'; ctaEl.textContent = u; }
+  if (ctaEl) { const u = _scCurrentItem.cta_url || ''; ctaEl.setAttribute('data-url', u); ctaEl.textContent = u; }
 
   // Show download button only if foto exists
   const dlBtn = document.getElementById('sc-download-foto-btn');
@@ -14485,7 +14485,7 @@ async function _scCopyCaption() {
 
 async function _scCopyLink() {
   const ctaEl = document.getElementById('sc-cta-url');
-  const link  = ctaEl?.textContent?.trim() || '';
+  const link  = ctaEl?.getAttribute('data-url') || ctaEl?.textContent?.trim() || '';
   if (!link) return showToast('Link tidak tersedia', 'warning');
   try {
     await navigator.clipboard.writeText(link);
@@ -14504,7 +14504,7 @@ async function _scCopyAll() {
   const textarea = document.getElementById('sc-caption-output');
   const ctaEl   = document.getElementById('sc-cta-url');
   const caption = textarea?.value || '';
-  const link    = ctaEl?.textContent?.trim() || '';
+  const link    = ctaEl?.getAttribute('data-url') || ctaEl?.textContent?.trim() || '';
   if (!caption || caption === 'Caption belum di-generate.') return showToast('Belum ada caption', 'warning');
   const full = link ? caption + '\n\n' + link : caption;
   try {
