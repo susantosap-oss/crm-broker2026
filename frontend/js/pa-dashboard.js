@@ -1725,7 +1725,7 @@ function openIGPostModal(listingId, type, captionOverride) {
             </label>
             <input type="file" id="ig-media-file"
               accept="image/jpeg,image/jpg,image/png,image/webp,video/mp4,video/quicktime"
-              style="display:none" onchange="_igFileSelected(this)">
+              multiple style="display:none" onchange="_igFileSelected(this)">
           </div>
           <div class="pa-hint" style="margin-top:5px">${mediaHint}</div>
 
@@ -1899,11 +1899,17 @@ function _igSwitchTab(tab) {
 }
 
 function _igFileSelected(input) {
-  const file   = input.files?.[0];
   const nameEl = document.getElementById('ig-file-name');
-  if (nameEl && file) {
+  if (!nameEl) return;
+  const count = input.files?.length || 0;
+  if (!count) { nameEl.textContent = ''; return; }
+  if (count === 1) {
+    const file   = input.files[0];
     const sizeMB = (file.size / 1024 / 1024).toFixed(1);
     nameEl.textContent = `${file.name} (${sizeMB} MB)`;
+  } else {
+    const totalMB = Array.from(input.files).reduce((s, f) => s + f.size, 0) / 1024 / 1024;
+    nameEl.textContent = `${count} foto dipilih (${totalMB.toFixed(1)} MB total)`;
   }
 }
 
@@ -1916,9 +1922,15 @@ function _igGetMediaInput() {
   if (isPhoto) {
     return _paReadPickedPhotos('ig') || { useListingMedia: true };
   } else if (isFile) {
-    const file = document.getElementById('ig-media-file')?.files?.[0];
-    if (!file) return { useListingMedia: true }; // kosong → pakai foto listing
-    return { file, mediaType: file.type.startsWith('video/') ? 'video' : 'image' };
+    const fileInput = document.getElementById('ig-media-file');
+    const fileList  = fileInput?.files;
+    if (!fileList?.length) return { useListingMedia: true };
+    if (fileList.length === 1) {
+      const file = fileList[0];
+      return { file, mediaType: file.type.startsWith('video/') ? 'video' : 'image' };
+    }
+    // Multiple photos → carousel
+    return { files: Array.from(fileList), mediaType: 'image' };
   } else {
     const url = document.getElementById('ig-media-url')?.value?.trim();
     if (!url) return { useListingMedia: true }; // kosong → pakai foto listing
@@ -2159,9 +2171,10 @@ async function submitIGQueue() {
         mediaUrl  = ls?.Foto_Utama_URL || ls?.Foto_2_URL || pj?.Foto_1_URL || pj?.Foto_2_URL || ast?.Foto_1_URL || ast?.Foto_2_URL || '';
         mediaType = 'image';
         if (!mediaUrl) throw new Error('Foto tidak tersedia. Buka modal dan upload media manual.');
-      } else if (item.file) {
-        const fd = new FormData();
-        fd.append('files', item.file);
+      } else if (item.file || item.files) {
+        const fd       = new FormData();
+        const allFiles = item.files?.length ? item.files : [item.file];
+        allFiles.forEach(f => fd.append('files', f));
         const up = await fetch(`/api/v1/media/upload/photos/${item.listingId}`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
@@ -2169,7 +2182,11 @@ async function submitIGQueue() {
         });
         const upData = await up.json();
         if (!upData.success) throw new Error(upData.message || 'Upload gagal');
-        mediaUrl = upData.url || upData.urls?.[0];
+        const uploadedUrls = (upData.data || []).map(u => u.secure_url).filter(Boolean);
+        if (!uploadedUrls.length) throw new Error('Upload gagal: URL tidak ditemukan dari server');
+        mediaUrl  = uploadedUrls[0];
+        mediaType = 'image';
+        if (uploadedUrls.length > 1) item.urls = uploadedUrls;
       }
 
       await window.API.post('/pa/trigger', {
