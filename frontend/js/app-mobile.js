@@ -5458,7 +5458,7 @@ async function navigateTo(page) {
     b.className = b.id === `nav-${page}` ? 'nav-btn active' : 'nav-btn';
   });
 
-  const titles = { dashboard:'Dashboard', listings:'Listing Properti', leads:'Manajemen Leads', tasks:'Aktivitas', member:'Member Kantor', primary:'Primary', calculator:'Kalkulator Properti', komisi:'Request Komisi', 'asset-komersial':'Komersial Luar Jatim', training:'Materi Training', 'elite-partnership':'ELITE Partnership', 'elite-partner':'ELITE Partner Mgmt', 'elite-trx':'ELITE Transaksi', 'email-targets':'Email Target Manager' };
+  const titles = { dashboard:'Dashboard', listings:'Listing Properti', leads:'Manajemen Leads', tasks:'Aktivitas', member:'Member Kantor', primary:'Primary', calculator:'Kalkulator Properti', komisi:'Request Komisi', 'asset-komersial':'Komersial Luar Jatim', training:'Materi Training', 'elite-partnership':'ELITE Partnership', 'elite-partner':'ELITE Partner Mgmt', 'elite-trx':'ELITE Transaksi', 'email-targets':'Email Target Manager', 'sosmed-caption':'Caption Sosmed' };
   setEl('page-title', titles[page] || page);
   STATE.currentPage = page;
 
@@ -5510,6 +5510,7 @@ async function navigateTo(page) {
   if (page === 'elite-partner')     await loadElitePartnerPage();
   if (page === 'elite-trx')         await loadEliteTrxPage();
   if (page === 'email-targets')     await loadEmailTargets();
+  if (page === 'sosmed-caption')    await loadSosmedCaptionPage();
 }
 
 // ─────────────────────────────────────────────────────────
@@ -6502,6 +6503,13 @@ function checkAdminMenu() {
   // ★ Data Leads Mansion — semua role
   const sbBuyerReqs = document.getElementById('sb-buyer-requests');
   if (sbBuyerReqs) sbBuyerReqs.style.display = 'flex';
+
+  // ★ Caption Sosmed — admin/principal/superadmin/kantor
+  const sbSosmed = document.getElementById('sb-sosmed-caption');
+  if (sbSosmed) {
+    const sosmedRoles = ['admin', 'kantor', 'principal', 'superadmin'];
+    sbSosmed.style.display = sosmedRoles.includes(role) ? 'flex' : 'none';
+  }
 }
 
 // ─────────────────────────────────────────────────────────
@@ -14201,3 +14209,325 @@ function hitungAppraisalModal() {
   resultEl.style.display = 'block';
   setTimeout(() => resultEl.scrollIntoView({behavior:'smooth', block:'start'}), 50);
 }
+
+// ─────────────────────────────────────────────────────────
+// CAPTION SOSMED — Generate AIDA caption untuk akun kantor
+// ─────────────────────────────────────────────────────────
+let _scType           = 'listing';
+let _scPage           = 1;
+let _scSearch         = '';
+let _scTotal          = 0;
+const _scLimit        = 12;
+let _scCaptions       = {};
+let _scActivePlatform = 'ig';
+let _scCurrentItem    = null;
+let _scItemsData      = [];
+let _scDebTimer       = null;
+
+async function loadSosmedCaptionPage() {
+  _scType   = 'listing';
+  _scPage   = 1;
+  _scSearch = '';
+  const searchEl = document.getElementById('sc-search');
+  if (searchEl) searchEl.value = '';
+  _scSwitchTab('listing');
+}
+
+function _scSwitchTab(type) {
+  _scType = type;
+  _scPage = 1;
+  ['listing', 'aset', 'primary', 'news'].forEach(t => {
+    const btn = document.getElementById('sc-tab-' + t);
+    if (!btn) return;
+    const active = t === type;
+    btn.style.background  = active ? '#D4A853' : 'rgba(255,255,255,0.05)';
+    btn.style.color       = active ? '#0D1B2E' : 'rgba(255,255,255,0.65)';
+    btn.style.fontWeight  = active ? '700' : '400';
+  });
+  _scLoadItems();
+}
+
+async function _scLoadItems() {
+  const listEl  = document.getElementById('sc-items-list');
+  const paginEl = document.getElementById('sc-pagination');
+  if (!listEl) return;
+
+  listEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:rgba(255,255,255,0.4)"><i class="fa-solid fa-spinner fa-spin"></i> Memuat...</div>`;
+  if (paginEl) paginEl.innerHTML = '';
+
+  try {
+    const params = new URLSearchParams({ type: _scType, search: _scSearch, page: _scPage, limit: _scLimit });
+    const res = await API.get('/sosmed-caption?' + params.toString());
+    if (!res.success) throw new Error(res.message || 'Gagal memuat data');
+
+    _scItemsData = res.data || [];
+    _scTotal     = res.pagination?.total || 0;
+
+    if (!_scItemsData.length) {
+      listEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:rgba(255,255,255,0.4)">Tidak ada konten ditemukan</div>`;
+      return;
+    }
+
+    listEl.innerHTML = _scItemsData.map((item, i) => _scRenderCard(item, i)).join('');
+
+    // Pagination
+    if (paginEl && res.pagination?.total_pages > 1) {
+      const { page, total_pages } = res.pagination;
+      paginEl.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px">
+          <button onclick="_scPrevPage()" ${page <= 1 ? 'disabled style="opacity:.4;cursor:default"' : ''}
+            style="background:#131F38;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:9px 16px;color:#fff;font-size:13px;cursor:pointer">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <span style="font-size:13px;color:rgba(255,255,255,0.6)">Hal ${page} / ${total_pages}</span>
+          <button onclick="_scNextPage()" ${page >= total_pages ? 'disabled style="opacity:.4;cursor:default"' : ''}
+            style="background:#131F38;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:9px 16px;color:#fff;font-size:13px;cursor:pointer">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>`;
+    }
+
+  } catch (e) {
+    listEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:#f87171"><i class="fa-solid fa-triangle-exclamation"></i> ${e.message}</div>`;
+  }
+}
+
+function _scRenderCard(item, index) {
+  const badge = { listing: '🏠', aset: '🏦', primary: '🏗️', news: '📰' }[_scType] || '🏠';
+  const fotoHtml = item.foto
+    ? `<img src="${item.foto}" style="width:100%;height:130px;object-fit:cover;display:block" loading="lazy" onerror="this.style.display='none'">`
+    : `<div style="width:100%;height:130px;background:#131F38;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.15);font-size:30px">${badge}</div>`;
+
+  return `
+  <div style="background:#0D1526;border:1px solid rgba(255,255,255,0.08);border-radius:16px;overflow:hidden;cursor:pointer;transition:border-color .2s"
+    onclick="_scOpenCaption(${index})"
+    onmouseenter="this.style.borderColor='rgba(212,168,83,0.35)'"
+    onmouseleave="this.style.borderColor='rgba(255,255,255,0.08)'">
+    ${fotoHtml}
+    <div style="padding:11px">
+      <div style="font-size:11px;color:#D4A853;font-weight:600;margin-bottom:3px">${badge} ${item.lokasi || item.tipe || ''}</div>
+      <div style="font-size:13px;color:#fff;font-weight:600;line-height:1.35;margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${item.judul_display}</div>
+      ${item.harga_format ? `<div style="font-size:12px;color:#22C55E;font-weight:700;margin-bottom:4px">${item.harga_format}</div>` : ''}
+      ${item.spek_singkat ? `<div style="font-size:11px;color:rgba(255,255,255,0.35);margin-bottom:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${item.spek_singkat}</div>` : ''}
+      <button style="width:100%;background:linear-gradient(135deg,#D4A853,#f0c678);border:none;border-radius:9px;padding:8px;color:#0D1B2E;font-size:12px;font-weight:700;cursor:pointer">
+        ✨ Buat Caption AIDA
+      </button>
+    </div>
+  </div>`;
+}
+
+function _scOpenCaption(index) {
+  _scCurrentItem = _scItemsData[index];
+  if (!_scCurrentItem) return;
+
+  _scCaptions       = {};
+  _scActivePlatform = 'ig';
+
+  // Isi header modal
+  const headerEl = document.getElementById('sc-modal-header');
+  if (headerEl) {
+    const item = _scCurrentItem;
+    const fotoHtml = item.foto
+      ? `<img src="${item.foto}" style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0">`
+      : `<div style="width:52px;height:52px;border-radius:10px;background:#0D1526;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🏠</div>`;
+    headerEl.innerHTML = `
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        ${fotoHtml}
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;color:#fff;font-weight:700;line-height:1.3;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.judul_display}</div>
+          ${item.harga_format ? `<div style="font-size:13px;color:#22C55E;font-weight:700">${item.harga_format}</div>` : ''}
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px">${item.lokasi || ''}</div>
+        </div>
+      </div>`;
+  }
+
+  // Set CTA URL
+  const ctaEl = document.getElementById('sc-cta-url');
+  if (ctaEl) ctaEl.value = _scCurrentItem.cta_url || '';
+
+  // Show download button only if foto exists
+  const dlBtn = document.getElementById('sc-download-foto-btn');
+  if (dlBtn) dlBtn.style.display = _scCurrentItem.foto ? '' : 'none';
+
+  // Reset platform tabs ke IG
+  ['ig', 'fb', 'tiktok', 'threads'].forEach(p => {
+    const btn = document.getElementById('sc-ptab-' + p);
+    if (!btn) return;
+    btn.style.background   = 'transparent';
+    btn.style.color        = 'rgba(255,255,255,0.55)';
+    btn.style.borderColor  = 'rgba(255,255,255,0.1)';
+    btn.style.fontWeight   = '400';
+  });
+  const igBtn = document.getElementById('sc-ptab-ig');
+  if (igBtn) {
+    igBtn.style.background  = 'rgba(212,168,83,0.15)';
+    igBtn.style.color       = '#D4A853';
+    igBtn.style.borderColor = 'rgba(212,168,83,0.4)';
+    igBtn.style.fontWeight  = '700';
+  }
+
+  // Loading state textarea
+  const textarea = document.getElementById('sc-caption-output');
+  if (textarea) {
+    textarea.value = 'Generating caption AIDA...\nMohon tunggu sebentar ⏳';
+    textarea.style.color = 'rgba(255,255,255,0.3)';
+  }
+  const counter = document.getElementById('sc-char-count');
+  if (counter) counter.textContent = '0 karakter';
+
+  openModal('modal-sosmed-caption');
+  _scGenerateCaption();
+}
+
+async function _scGenerateCaption() {
+  const item     = _scCurrentItem;
+  if (!item) return;
+
+  const textarea = document.getElementById('sc-caption-output');
+  const regenBtn = document.getElementById('sc-regen-btn');
+
+  if (regenBtn) { regenBtn.disabled = true; regenBtn.textContent = '⏳ Generating...'; }
+
+  try {
+    const res = await fetch('/api/v1/sosmed-caption/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + STATE.token },
+      body: JSON.stringify({
+        type: _scType,
+        item_data: {
+          judul:     item.judul_display,
+          harga:     item.harga_format,
+          lokasi:    item.lokasi,
+          spek:      item.spek_singkat,
+          deskripsi: item.deskripsi,
+          cta_url:   item.cta_url,
+          ringkasan: item.ringkasan || '',
+          developer: item.developer || '',
+        },
+      }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Gagal generate');
+
+    _scCaptions = data.data || {};
+    if (textarea) textarea.style.color = '#fff';
+    _scSwitchPlatform('ig');
+
+  } catch (e) {
+    if (textarea) {
+      textarea.value = 'Gagal generate caption: ' + e.message + '\n\nCaption default:\n' + (item.existing_caption || '-');
+      textarea.style.color = 'rgba(255,255,255,0.65)';
+    }
+    const counter = document.getElementById('sc-char-count');
+    if (counter) counter.textContent = textarea?.value.length + ' karakter';
+  } finally {
+    if (regenBtn) { regenBtn.disabled = false; regenBtn.textContent = '🔄 Generate Ulang'; }
+  }
+}
+
+function _scSwitchPlatform(platform) {
+  _scActivePlatform = platform;
+
+  ['ig', 'fb', 'tiktok', 'threads'].forEach(p => {
+    const btn = document.getElementById('sc-ptab-' + p);
+    if (!btn) return;
+    const active = p === platform;
+    btn.style.background  = active ? 'rgba(212,168,83,0.15)' : 'transparent';
+    btn.style.color       = active ? '#D4A853' : 'rgba(255,255,255,0.55)';
+    btn.style.borderColor = active ? 'rgba(212,168,83,0.4)' : 'rgba(255,255,255,0.1)';
+    btn.style.fontWeight  = active ? '700' : '400';
+  });
+
+  const caption  = _scCaptions[platform] || '';
+  const textarea = document.getElementById('sc-caption-output');
+  const counter  = document.getElementById('sc-char-count');
+
+  if (textarea) {
+    textarea.value      = caption || 'Caption belum di-generate.';
+    textarea.style.color = caption ? '#fff' : 'rgba(255,255,255,0.3)';
+  }
+  if (counter) counter.textContent = (caption.length || 0) + ' karakter';
+}
+
+async function _scCopyCaption() {
+  const textarea = document.getElementById('sc-caption-output');
+  const text = textarea?.value;
+  if (!text || text === 'Caption belum di-generate.') return showToast('Belum ada caption', 'warning');
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    textarea.select();
+    document.execCommand('copy');
+  }
+  showToast('Caption disalin!', 'success');
+}
+
+async function _scCopyLink() {
+  const ctaEl = document.getElementById('sc-cta-url');
+  if (!ctaEl?.value) return showToast('Link tidak tersedia', 'warning');
+  try {
+    await navigator.clipboard.writeText(ctaEl.value);
+  } catch {
+    ctaEl.select();
+    document.execCommand('copy');
+  }
+  showToast('Link disalin!', 'success');
+}
+
+async function _scCopyAll() {
+  const textarea = document.getElementById('sc-caption-output');
+  const ctaEl   = document.getElementById('sc-cta-url');
+  const caption = textarea?.value || '';
+  const link    = ctaEl?.value || '';
+  if (!caption || caption === 'Caption belum di-generate.') return showToast('Belum ada caption', 'warning');
+  const full = link ? caption + '\n\n' + link : caption;
+  try {
+    await navigator.clipboard.writeText(full);
+  } catch {
+    const tmp = document.createElement('textarea');
+    tmp.value = full;
+    document.body.appendChild(tmp);
+    tmp.select();
+    document.execCommand('copy');
+    document.body.removeChild(tmp);
+  }
+  showToast('Caption + Link disalin!', 'success');
+}
+
+function _scPrevPage() {
+  if (_scPage > 1) { _scPage--; _scLoadItems(); }
+}
+
+function _scNextPage() {
+  const totalPages = Math.ceil(_scTotal / _scLimit);
+  if (_scPage < totalPages) { _scPage++; _scLoadItems(); }
+}
+
+function _scOnSearch(val) {
+  _scSearch = val;
+  _scPage   = 1;
+  clearTimeout(_scDebTimer);
+  _scDebTimer = setTimeout(_scLoadItems, 400);
+}
+
+async function _scDownloadFoto() {
+  const item = _scCurrentItem;
+  if (!item?.foto) return;
+  const url = item.foto;
+  const slug = (item.judul_display || 'foto').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const ext  = url.match(/\.(jpg|jpeg|png|webp)/i)?.[1] || 'jpg';
+  const filename = slug.slice(0, 60) + '.' + ext;
+  try {
+    const res  = await fetch(url);
+    const blob = await res.blob();
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 1200);
+  } catch {
+    window.open(url, '_blank');
+  }
+}
+
