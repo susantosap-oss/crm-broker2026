@@ -14223,6 +14223,7 @@ let _scActivePlatform = 'ig';
 let _scCurrentItem    = null;
 let _scItemsData      = [];
 let _scDebTimer       = null;
+let _scCopied         = false;
 
 async function loadSosmedCaptionPage() {
   _scType   = 'listing';
@@ -14349,6 +14350,17 @@ function _scOpenCaption(index) {
   const dlBtn = document.getElementById('sc-download-foto-btn');
   if (dlBtn) dlBtn.style.display = _scCurrentItem.foto ? '' : 'none';
 
+  // Reset flyer button — locked sampai user salin caption
+  _scCopied = false;
+  const flyerWrap = document.getElementById('sc-flyer-wrap');
+  if (flyerWrap) flyerWrap.style.display = _scType === 'news' ? 'none' : '';
+  const flyerBtn = document.getElementById('sc-flyer-btn');
+  if (flyerBtn) {
+    flyerBtn.disabled = true;
+    flyerBtn.style.cssText = 'width:100%;background:rgba(212,168,83,0.05);border:1px solid rgba(212,168,83,0.15);color:rgba(212,168,83,0.35);border-radius:12px;padding:11px;font-size:12px;font-weight:700;cursor:not-allowed;opacity:0.55';
+    flyerBtn.textContent = '🔒 Salin Caption dulu untuk membuka Buat Flyer';
+  }
+
   // Reset platform tabs ke IG
   ['ig', 'fb', 'tiktok', 'threads'].forEach(p => {
     const btn = document.getElementById('sc-ptab-' + p);
@@ -14460,6 +14472,7 @@ async function _scCopyCaption() {
     document.execCommand('copy');
   }
   showToast('Caption disalin!', 'success');
+  _scUnlockFlyerBtn();
 }
 
 async function _scCopyLink() {
@@ -14492,6 +14505,7 @@ async function _scCopyAll() {
     document.body.removeChild(tmp);
   }
   showToast('Caption + Link disalin!', 'success');
+  _scUnlockFlyerBtn();
 }
 
 function _scPrevPage() {
@@ -14508,6 +14522,58 @@ function _scOnSearch(val) {
   _scPage   = 1;
   clearTimeout(_scDebTimer);
   _scDebTimer = setTimeout(_scLoadItems, 400);
+}
+
+function _scUnlockFlyerBtn() {
+  if (_scCopied) return;
+  _scCopied = true;
+  const btn = document.getElementById('sc-flyer-btn');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.style.cssText = 'width:100%;background:rgba(212,168,83,0.1);border:1px solid rgba(212,168,83,0.4);color:#D4A853;border-radius:12px;padding:11px;font-size:12px;font-weight:700;cursor:pointer;opacity:1';
+  btn.textContent = '🎨 Buat Flyer';
+}
+
+function _scOpenBuatFlyer() {
+  const item = _scCurrentItem;
+  if (!item) return;
+  if (_scType === 'news') { showToast('Buat Flyer tidak tersedia untuk News', 'info'); return; }
+
+  const spek      = item.spek_singkat || '';
+  const ltMatch   = spek.match(/LT\s*([\d.,]+)\s*m²/i);
+  const lbMatch   = spek.match(/LB\s*([\d.,]+)\s*m²/i);
+  const sertMatch = spek.split(/\s*·\s*/).find(s => s && !s.match(/^L[TB]/i)) || '';
+
+  const tipeMap   = {Rumah:'🏡',Ruko:'🏪',Apartemen:'🏢',Gudang:'🏭',Tanah:'🌿',Kios:'🏬'};
+  const tipeEmoji = tipeMap[item.tipe] || '🏠';
+  const isAset    = _scType === 'aset';
+  const isPrimary = _scType === 'primary';
+
+  _flyerData = {
+    foto_url:   item.foto || '',
+    foto2_url:  '',
+    status:     isAset ? 'LELANG' : 'JUAL',
+    tipe:       tipeEmoji + ' ' + (item.tipe || '').toUpperCase(),
+    harga:      item.harga_format || 'On Request',
+    judul:      item.judul_display || '',
+    lokasi:     item.lokasi || '—',
+    lt:         ltMatch ? ltMatch[1] + ' m²' : '—',
+    lb:         lbMatch ? lbMatch[1] + ' m²' : '—',
+    kt:         (isAset || isPrimary) ? null : '—',
+    km:         (isAset || isPrimary) ? null : '—',
+    isAsset:    isAset,
+    sertifikat: sertMatch,
+    deskripsi:  item.deskripsi || '',
+    kode:       item.id || '',
+    hideSpek:   isPrimary,
+  };
+  _flyerKode = item.id || '';
+  _flyerSize = 'post';
+
+  closeModal('modal-sosmed-caption');
+  openModal('modal-flyer');
+  if (typeof _renderFlyerPreview === 'function') _renderFlyerPreview();
+  if (typeof switchFlyerSize === 'function') switchFlyerSize('post');
 }
 
 async function _scDownloadFoto() {
