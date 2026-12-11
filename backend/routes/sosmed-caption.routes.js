@@ -236,17 +236,18 @@ Buat 4 versi caption posting artikel ini:
     const devLine    = developer ? `Developer: ${developer}\n` : '';
 
     // Pilih opening hook style secara acak agar caption tidak monoton
+    // Format: kalimat contoh konkret (bukan instruksi) agar AI tidak menulis instruksinya secara literal
     const HOOK_STYLES = [
-      'Mulai dengan pertanyaan retoris yang menyentuh kebutuhan pembaca (contoh: "Sudah berapa lama kamu menunda punya properti sendiri?")',
-      'Mulai dengan fakta atau kontras mengejutkan tentang lokasi/pasar properti',
-      'Mulai dengan pernyataan bold dan langsung (contoh: "Ini properti yang selalu habis duluan.")',
-      'Mulai dengan narasi kedua orang "kamu" — ajak pembaca membayangkan dirinya di sana',
-      'Mulai dengan angka atau data singkat yang memancing rasa ingin tahu (contoh: "1 dari 3 orang di [lokasi]...")',
-      'Mulai dengan emosi nostalgia atau impian keluarga',
-      'Mulai dengan FOMO — rasa urgensi bahwa kesempatan ini terbatas',
-      'Mulai dengan pernyataan empati terhadap masalah pembaca (contoh: "Capek sewa? Khawatir cicilan?")',
-      'Mulai dengan kalimat singkat yang langsung menyebut keunggulan terbesar properti ini',
-      'Mulai dengan storytelling singkat — sebuah momen yang bisa terjadi di properti ini',
+      'Sudah berapa lama kamu menunda punya properti sendiri?',
+      'Properti seperti ini tidak bertahan lama di pasaran — dan ini alasannya.',
+      'Kamu layak punya rumah yang lebih dari sekadar tempat pulang.',
+      'Capek sewa terus? Ada pilihan yang lebih cerdas dari itu.',
+      'Di [lokasi], properti dengan spek seperti ini semakin langka.',
+      'Ada momen dalam hidup ketika kamu tahu — ini saatnya.',
+      'Rumah bukan cuma bangunan. Ini cerita hidup kamu selanjutnya.',
+      'Tahukah kamu bahwa cicilan KPR properti ini bisa lebih murah dari sewa per bulan?',
+      'Ini bukan sekadar properti — ini keputusan terbaik untuk 10 tahun ke depan.',
+      'Pernah nggak kamu merasa "nanti saja" — dan akhirnya menyesal?',
     ];
     const hookStyle = HOOK_STYLES[Math.floor(Math.random() * HOOK_STYLES.length)];
 
@@ -264,9 +265,9 @@ Spesifikasi: ${spek || '-'}
 Deskripsi: ${(deskripsi || '').slice(0, 500)}
 ${ctaLabel}
 
-PENTING — Gaya opening kalimat pertama yang WAJIB digunakan untuk semua platform:
+PENTING — Kalimat pertama (opening) untuk semua platform WAJIB mengacu pada tone/ide ini (adaptasikan, jangan copy persis):
 "${hookStyle}"
-Jangan gunakan pola "Bayangkan pagi/malam di..." atau frasa klise serupa.
+Jangan gunakan pola "Bayangkan pagi/malam/sore di..." atau frasa klise serupa.
 
 Format per platform (WAJIB format story AIDA, bukan daftar bullet):
 - ig: 400-700 karakter. 3-4 paragraf pendek. A: opening hook emosional. I: spek/lokasi menarik. D: manfaat/mimpi. A: CTA tutup "Info lengkap → link di bio 📲" (JANGAN tulis URL)
