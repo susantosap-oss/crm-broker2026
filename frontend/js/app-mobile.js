@@ -14352,7 +14352,7 @@ function _scOpenCaption(index) {
 
   // Set CTA URL
   const ctaEl = document.getElementById('sc-cta-url');
-  if (ctaEl) { const u = _scCurrentItem.cta_url || ''; ctaEl.setAttribute('data-url', u); ctaEl.textContent = u; }
+  if (ctaEl) { const u = _scCurrentItem.cta_url || ''; ctaEl.setAttribute('data-url', u); ctaEl.textContent = u || '—'; }
 
   // Show download button only if foto exists
   const dlBtn = document.getElementById('sc-download-foto-btn');
@@ -14519,6 +14519,13 @@ async function _scCopyAll() {
   }
   showToast('Caption + Link disalin!', 'success');
   _scUnlockFlyerBtn();
+}
+
+function _scOpenCtaLink() {
+  const el  = document.getElementById('sc-cta-url');
+  const url = el?.getAttribute('data-url') || '';
+  if (!url || url === '—') return showToast('Link tidak tersedia', 'warning');
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 function _scPrevPage() {
