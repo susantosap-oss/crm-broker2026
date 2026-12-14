@@ -11830,7 +11830,9 @@ async function _captureFlyerCanvas() {
 
   await new Promise(r => setTimeout(r, 400));
 
-  const scale = 2.25;
+  const isStory = _flyerSize === 'story';
+  // story: scale 2.5 → card width 432×2.5 = 1080px (pas lebar story 9:16)
+  const scale = isStory ? 2.5 : 2.25;
   const W = captureDom.offsetWidth;
   const H = captureDom.offsetHeight;
 
@@ -11848,7 +11850,20 @@ async function _captureFlyerCanvas() {
       bgcolor: '#ffffff',
     });
     document.body.removeChild(tempWrap);
-    return _trimCanvasBottom(canvas);
+    const cardCanvas = _trimCanvasBottom(canvas);
+
+    if (!isStory) return cardCanvas;
+
+    // Wrap card ke canvas 9:16 (1080×1920) agar full screen di IG Story
+    const storyCanvas = document.createElement('canvas');
+    storyCanvas.width  = 1080;
+    storyCanvas.height = 1920;
+    const ctx = storyCanvas.getContext('2d');
+    ctx.fillStyle = '#0d0d0d';
+    ctx.fillRect(0, 0, 1080, 1920);
+    const cy = Math.round((1920 - cardCanvas.height) / 2);
+    ctx.drawImage(cardCanvas, 0, cy);
+    return storyCanvas;
   } catch (e) {
     if (document.body.contains(tempWrap)) document.body.removeChild(tempWrap);
     throw e;
