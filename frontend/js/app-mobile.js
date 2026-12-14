@@ -11831,8 +11831,8 @@ async function _captureFlyerCanvas() {
   await new Promise(r => setTimeout(r, 400));
 
   const isStory = _flyerSize === 'story';
-  // story: scale 2.5 → card width 432×2.5 = 1080px (pas lebar story 9:16)
-  const scale = isStory ? 2.5 : 2.25;
+  // scale 2.5 → card width = 432×2.5 = 1080px (match lebar IG canvas untuk post & story)
+  const scale = 2.5;
   const W = captureDom.offsetWidth;
   const H = captureDom.offsetHeight;
 
@@ -11852,18 +11852,27 @@ async function _captureFlyerCanvas() {
     document.body.removeChild(tempWrap);
     const cardCanvas = _trimCanvasBottom(canvas);
 
-    if (!isStory) return cardCanvas;
+    if (isStory) {
+      // Wrap ke 9:16 (1080×1920) background gelap agar full screen di IG Story
+      const storyCanvas = document.createElement('canvas');
+      storyCanvas.width  = 1080;
+      storyCanvas.height = 1920;
+      const ctx = storyCanvas.getContext('2d');
+      ctx.fillStyle = '#0d0d0d';
+      ctx.fillRect(0, 0, 1080, 1920);
+      ctx.drawImage(cardCanvas, 0, Math.round((1920 - cardCanvas.height) / 2));
+      return storyCanvas;
+    }
 
-    // Wrap card ke canvas 9:16 (1080×1920) agar full screen di IG Story
-    const storyCanvas = document.createElement('canvas');
-    storyCanvas.width  = 1080;
-    storyCanvas.height = 1920;
-    const ctx = storyCanvas.getContext('2d');
-    ctx.fillStyle = '#0d0d0d';
-    ctx.fillRect(0, 0, 1080, 1920);
-    const cy = Math.round((1920 - cardCanvas.height) / 2);
-    ctx.drawImage(cardCanvas, 0, cy);
-    return storyCanvas;
+    // POST: wrap ke 1:1 (1080×1080) agar tidak terpotong di IG feed
+    const postCanvas = document.createElement('canvas');
+    postCanvas.width  = 1080;
+    postCanvas.height = 1080;
+    const ctx = postCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 1080, 1080);
+    ctx.drawImage(cardCanvas, 0, Math.max(0, Math.round((1080 - cardCanvas.height) / 2)));
+    return postCanvas;
   } catch (e) {
     if (document.body.contains(tempWrap)) document.body.removeChild(tempWrap);
     throw e;
@@ -14365,9 +14374,17 @@ function _scOpenCaption(index) {
       </div>`;
   }
 
-  // Set CTA URL
+  // Set CTA URL — render sebagai anchor agar bisa diklik langsung
   const ctaEl = document.getElementById('sc-cta-url');
-  if (ctaEl) { const u = _scCurrentItem.cta_url || ''; ctaEl.setAttribute('data-url', u); ctaEl.textContent = u || '—'; }
+  if (ctaEl) {
+    const u = _scCurrentItem.cta_url || '';
+    ctaEl.setAttribute('data-url', u);
+    if (u) {
+      ctaEl.innerHTML = `<a onclick="event.preventDefault();_scOpenCtaLink()" style="color:#60a5fa;text-decoration:underline;word-break:break-all;cursor:pointer">${u}</a>`;
+    } else {
+      ctaEl.textContent = '—';
+    }
+  }
 
   // Show download button only if foto exists
   const dlBtn = document.getElementById('sc-download-foto-btn');
