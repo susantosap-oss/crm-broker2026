@@ -201,6 +201,70 @@ app.post('/api/v1/admin/trigger-rental-reminder', require('./middleware/auth.mid
   }
 });
 
+// ★ Admin: backfill SHARE_LOG dari PA_JOBS historis (superadmin only, one-time)
+app.post('/api/v1/admin/backfill-share-log', require('./middleware/auth.middleware').authMiddleware, async (req, res) => {
+  if (req.user.role !== 'superadmin') return res.status(403).json({ success: false, message: 'Forbidden' });
+  try {
+    const sheetsService = require('./services/sheets.service');
+    const { SHEETS, COLUMNS } = require('./config/sheets.config');
+    const { v4: uuidv4 } = require('uuid');
+
+    const platformMap = { ig_reels: 'instagram', ig_story: 'instagram', fb_post: 'facebook', threads_post: 'threads' };
+    const socialTypes = new Set(Object.keys(platformMap));
+
+    const [paRows, shareRows] = await Promise.all([
+      sheetsService.getRows(SHEETS.PA_JOBS),
+      sheetsService.getRange(SHEETS.SHARE_LOG).catch(() => null),
+    ]);
+
+    // Fingerprint existing SHARE_LOG: "AgenID|KontenID|platform|YYYY-MM-DD"
+    const sCols = COLUMNS.SHARE_LOG;
+    const existing = new Set(
+      (shareRows?.slice(1) || []).map(r => {
+        const o = sCols.reduce((acc, c, i) => { acc[c] = r[i] || ''; return acc; }, {});
+        const day = (o.Timestamp || '').slice(0, 10);
+        return `${o.Agen_ID}|${o.Konten_ID}|${o.Platform}|${day}`;
+      })
+    );
+
+    const paCols = COLUMNS.PA_JOBS;
+    const toPA   = (row) => paCols.reduce((o, c, i) => { o[c] = row[i] || ''; return o; }, {});
+
+    const toAdd = paRows
+      .map(toPA)
+      .filter(j => socialTypes.has(j.Type) && j.Status === 'completed' && j.Listing_ID && j.Agen_ID);
+
+    let added = 0;
+    for (const job of toAdd) {
+      const platform = platformMap[job.Type];
+      const day      = (job.Finished_At || job.Created_At || '').slice(0, 10);
+      const key      = `${job.Agen_ID}|${job.Listing_ID}|${platform}|${day}`;
+      if (existing.has(key)) continue;
+
+      const ts  = job.Finished_At || job.Created_At || new Date().toISOString();
+      const row = sCols.map(col => {
+        if (col === 'ID')          return uuidv4();
+        if (col === 'Timestamp')   return ts;
+        if (col === 'Agen_ID')     return job.Agen_ID;
+        if (col === 'Agen_Nama')   return job.Agen_Nama || '';
+        if (col === 'Tipe_Konten') return 'listing';
+        if (col === 'Konten_ID')   return job.Listing_ID;
+        if (col === 'Konten_Nama') return job.Listing_Title || '';
+        if (col === 'Platform')    return platform;
+        return '';
+      });
+      await sheetsService.appendRow(SHEETS.SHARE_LOG, row);
+      existing.add(key);
+      added++;
+    }
+
+    res.json({ success: true, message: `Backfill selesai: ${added} entri ditambahkan dari ${toAdd.length} PA jobs.`, added, total_pa_jobs: toAdd.length });
+  } catch (e) {
+    console.error('[backfill-share-log]', e.message);
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
 // ★ Cloud Scheduler endpoints — dipanggil GCP Cloud Scheduler, bukan user
 const schedulerAuth = require('./middleware/scheduler.middleware');
 
