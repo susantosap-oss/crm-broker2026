@@ -14820,6 +14820,27 @@ function renderCmaResult(data) {
       </div>
     </div>
 
+    <!-- Cari di Portal -->
+    <div style="background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.2);border-radius:12px;padding:14px;margin-bottom:12px">
+      <div style="font-size:10px;color:#38bdf8;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">
+        <i class="fa-solid fa-magnifying-glass" style="margin-right:6px"></i>Cari Pembanding di Portal Properti
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+        ${[
+          { name:'Rumah123', color:'#f97316', url:`https://www.rumah123.com/jual/${encodeURIComponent((s.kota||s.kecamatan||'').toLowerCase().replace(/\s+/g,'-'))}/` },
+          { name:'OLX',      color:'#22c55e', url:`https://www.olx.co.id/properti_c1725?q=${encodeURIComponent((s.kecamatan||s.kota||'')+' '+(s.tipe_properti||''))}` },
+          { name:'Lamudi',   color:'#06b6d4', url:`https://www.lamudi.co.id/east-java/${encodeURIComponent((s.tipe_properti||'rumah').toLowerCase())}/buy/` },
+          { name:'99.co',    color:'#eab308', url:`https://www.99.co/id/sewa-beli/${encodeURIComponent((s.tipe_properti||'properti').toLowerCase())}?search_area=${encodeURIComponent(s.kecamatan||s.kota||'')}` },
+          { name:'PinHome',  color:'#ec4899', url:`https://www.pinhome.id/beli-rumah/${encodeURIComponent((s.kota||'').toLowerCase().replace(/\s+/g,'-'))}/` },
+          { name:'Dot Property', color:'#a78bfa', url:`https://www.dotproperty.id/properti-dijual/${encodeURIComponent((s.kota||'').toLowerCase().replace(/\s+/g,'-'))}` },
+        ].map(p => `
+          <a href="${p.url}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 4px;border-radius:8px;background:${p.color}18;border:1px solid ${p.color}33;color:${p.color};font-size:10px;font-weight:700;text-decoration:none">
+            <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px"></i>${p.name}
+          </a>`).join('')}
+      </div>
+      <p style="margin:8px 0 0;font-size:10px;color:rgba(255,255,255,0.3)">Tambah data portal ke CRM via tombol "Tambah Data Pasar" agar masuk ke perhitungan CMA berikutnya.</p>
+    </div>
+
     <!-- Download PDF -->
     <button onclick="downloadCmaPdf()"
       style="width:100%;padding:12px;border-radius:10px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:6px">

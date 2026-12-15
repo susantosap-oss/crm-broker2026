@@ -42,7 +42,7 @@ router.post('/', async (req, res) => {
 
     const { tipe_konten, konten_id, konten_nama, platform, koordinator_id } = req.body;
 
-    const VALID_PLATFORMS = ['wa', 'wa_business', 'instagram', 'tiktok', 'facebook'];
+    const VALID_PLATFORMS = ['wa', 'wa_business', 'instagram', 'tiktok', 'facebook', 'threads'];
     const VALID_TIPE      = ['listing', 'project', 'aset'];
 
     if (!VALID_TIPE.includes(tipe_konten))

@@ -27,7 +27,8 @@ const { authMiddleware: authenticate, requireRole, requireMinRole } = require('.
 const paService    = require('../services/pa.service');
 const vigenService = require('../services/vigen.service');
 const sheetsService = require('../services/sheets.service');
-const { SHEETS, ROLE_LEVEL } = require('../config/sheets.config');
+const { SHEETS, COLUMNS, ROLE_LEVEL } = require('../config/sheets.config');
+const { v4: uuidv4 } = require('uuid');
 
 // ── Internal Secret Middleware (untuk callback dari OpenClaw / ViGen) ───
 function internalAuth(req, res, next) {
@@ -166,6 +167,7 @@ router.post('/trigger', authenticate, async (req, res) => {
     // Ambil judul + foto listing (secondary) / project (primary) / asset (lelang)
     let listingTitle  = listing_id || '';
     let autoMediaUrl  = video_url  || mediaUrls[0] || '';
+    let tipeKonten    = 'listing';
 
     if (listing_id) {
       // Coba LISTING sheet dulu
@@ -174,6 +176,7 @@ router.post('/trigger', authenticate, async (req, res) => {
       if (listing) {
         listingTitle = listing[6] || listing_id;                          // col G = Judul
         if (!autoMediaUrl) autoMediaUrl = listing[24] || listing[25] || ''; // col Y/Z = Foto_Utama_URL / Foto_2_URL
+        tipeKonten = 'listing';
       } else {
         // Coba PROJECTS sheet (primary)
         const projects = await sheetsService.getRows(SHEETS.PROJECTS);
@@ -181,6 +184,7 @@ router.post('/trigger', authenticate, async (req, res) => {
         if (project) {
           listingTitle = project[3] || listing_id;                        // col D = Nama_Proyek
           if (!autoMediaUrl) autoMediaUrl = project[10] || project[11] || ''; // col K/L = Foto_1_URL / Foto_2_URL
+          tipeKonten = 'project';
         } else {
           // Coba ASSETS sheet (lelang)
           const assets = await sheetsService.getRows(SHEETS.ASSETS);
@@ -188,6 +192,7 @@ router.post('/trigger', authenticate, async (req, res) => {
           if (asset) {
             listingTitle = asset[4] || asset[3] || listing_id;            // col E = Nama_Asset / col D = Nama_Debitur
             if (!autoMediaUrl) autoMediaUrl = asset[22] || asset[23] || ''; // col W/X = Foto_1_URL / Foto_2_URL
+            tipeKonten = 'aset';
           }
         }
       }
@@ -269,6 +274,28 @@ router.post('/trigger', authenticate, async (req, res) => {
       messageTemplate:  caption_override || message_template || null,
       storyOverlayText: story_overlay_text || null,
     });
+
+    // Log ke SHARE_LOG untuk dilacak di Laporan Aktivitas Pemasaran
+    if (listing_id && result?.success !== false) {
+      const platformMap = { ig_reels: 'instagram', ig_story: 'instagram', fb_post: 'facebook', threads_post: 'threads' };
+      const platform = platformMap[type];
+      if (platform) {
+        const shareRow = COLUMNS.SHARE_LOG.map(col => {
+          if (col === 'ID')          return uuidv4();
+          if (col === 'Timestamp')   return new Date().toISOString();
+          if (col === 'Agen_ID')     return req.user.id;
+          if (col === 'Agen_Nama')   return req.user.nama || '';
+          if (col === 'Tipe_Konten') return tipeKonten;
+          if (col === 'Konten_ID')   return listing_id;
+          if (col === 'Konten_Nama') return listingTitle;
+          if (col === 'Platform')    return platform;
+          return '';
+        });
+        sheetsService.appendRow(SHEETS.SHARE_LOG, shareRow).catch(err =>
+          console.error('[PA share-log]', err.message)
+        );
+      }
+    }
 
     res.json(result);
   } catch (e) {

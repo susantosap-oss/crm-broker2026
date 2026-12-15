@@ -239,12 +239,14 @@ router.get('/', async (req, res) => {
     // ── Gabungkan dengan prioritas radius ───────────────────
     let combined;
     if (hasCoords) {
+      // Strict 1km — tidak ada fallback kecamatan untuk data CRM
       const inRadius = filterLT(all.filter(k => k.jarak_km !== null && k.jarak_km <= radiusKm))
         .sort((a, b) => a.jarak_km - b.jarak_km);
-      const fallback = sortByLT(filterLT(
-        all.filter(k => (k.jarak_km === null || k.jarak_km > radiusKm) && k.sama_kecamatan)
+      // Portal (MARKET_COMPS) tanpa koordinat tetap inklusif per kecamatan
+      const portalNoCoord = sortByLT(filterLT(
+        all.filter(k => k.jarak_km === null && k.sumber !== 'CRM' && k.sama_kecamatan)
       ));
-      combined = [...inRadius, ...fallback].slice(0, 10);
+      combined = [...inRadius, ...portalNoCoord].slice(0, 10);
     } else {
       const byKec  = sortByLT(filterLT(all.filter(k => k.sama_kecamatan)));
       const byKota = sortByLT(filterLT(all.filter(k =>
@@ -331,7 +333,7 @@ router.get('/', async (req, res) => {
           per_m2_min_format: rekoHpmMin ? fmtRp(rekoHpmMin) : null,
           per_m2_max_format: rekoHpmMax ? fmtRp(rekoHpmMax) : null,
           catatan: hasCoords
-            ? `Pembanding utama radius ${radiusKm} km. Kisaran ±10% dari median.`
+            ? `Pembanding dalam radius ${radiusKm} km + data portal kecamatan yang sama. Kisaran ±10% dari median.`
             : 'Kisaran ±10% dari median harga pembanding.',
         },
         generated_at: now,
