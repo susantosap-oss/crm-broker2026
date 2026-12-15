@@ -21,6 +21,9 @@ const ADMIN_ROLES  = ['admin', 'kantor', 'principal', 'superadmin', 'business_ma
 const MGMT_ROLES   = ['admin', 'kantor', 'principal', 'superadmin']; // lihat semua + upload + hapus
 // agen: hanya lihat milik sendiri | koordinator + bm: tidak ada akses
 
+// Kategori yang boleh di-upload oleh semua role (agen upload milik sendiri)
+const SELF_UPLOAD_KATEGORI = ['Perjanjian_Pemasaran', 'Inspeksi', 'Penawaran_Minat', 'Dok_Akad'];
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
@@ -52,24 +55,35 @@ function generateFilename(kategori, namaKlien, alamatUnit) {
 }
 
 // ── POST /upload ──────────────────────────────────────────────
-router.post('/upload', requireRole(...MGMT_ROLES), upload.single('file'), async (req, res) => {
+router.post('/upload', upload.single('file'), async (req, res) => {
   try {
+    const normalRole = (req.user.role || '').toLowerCase();
+    const isAdmin    = MGMT_ROLES.includes(normalRole);
+    const rawKat     = req.body.kategori || 'Lainnya';
+
+    // Agen hanya boleh upload kategori perjanjian/inspeksi milik sendiri
+    if (!isAdmin && !SELF_UPLOAD_KATEGORI.includes(rawKat)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak. Role tidak mencukupi.' });
+    }
+
+    // Non-admin: paksa agent_id = diri sendiri
+    const agentIdRaw  = isAdmin ? req.body.agent_id : req.user.id;
+
     const {
-      agent_id,
-      kategori     = 'Lainnya',
       nama_klien,
       nama_pemilik = '',
       alamat_unit,
       catatan      = '',
     } = req.body;
+    const agent_id = agentIdRaw;
 
     if (!req.file)    return res.status(400).json({ success: false, message: 'File PDF wajib diupload' });
     if (!agent_id)    return res.status(400).json({ success: false, message: 'agent_id wajib diisi' });
     if (!nama_klien)  return res.status(400).json({ success: false, message: 'Nama klien wajib diisi' });
     if (!alamat_unit) return res.status(400).json({ success: false, message: 'Alamat unit / nama proyek wajib diisi' });
 
-    const validKategori = ['PJB', 'Sewa', 'SPR', 'Lainnya'];
-    const kat = validKategori.includes(kategori) ? kategori : 'Lainnya';
+    const validKategori = ['PJB', 'Sewa', 'SPR', 'Lainnya', 'Perjanjian_Pemasaran', 'Inspeksi', 'Penawaran_Minat', 'Dok_Akad'];
+    const kat = validKategori.includes(rawKat) ? rawKat : 'Lainnya';
 
     const generatedFilename = generateFilename(kat, nama_klien, alamat_unit);
 

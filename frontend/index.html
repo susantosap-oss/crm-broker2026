@@ -1944,6 +1944,9 @@
       <button onclick="generateRplPortfolio()" style="width:100%;padding:12px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#a78bfa);border:none;color:#fff;font-size:14px;font-weight:600;cursor:pointer">
         <i class="fa-solid fa-file-export" style="margin-right:8px"></i>Generate Portofolio
       </button>
+      <button onclick="openCmaModal(null)" style="width:100%;margin-top:8px;padding:11px;border-radius:10px;background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.3);color:#a78bfa;font-size:13px;font-weight:600;cursor:pointer">
+        <i class="fa-solid fa-chart-bar" style="margin-right:8px"></i>Buat CMA Manual (Dok. 2 LSP)
+      </button>
     </div>
 
     <!-- Loading state -->
@@ -2546,6 +2549,647 @@
     <div id="ld-body" class="mbody"></div>
   </div>
 </div>
+
+<!-- ★ CMA — Comparative Market Analysis -->
+<div id="modal-cma" class="modal-overlay">
+  <div class="modal-sheet" style="max-width:660px">
+    <div class="mheader">
+      <div class="drag-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <h3 style="font-family:'DM Serif Display',serif;font-size:18px;color:#fff">
+            <i class="fa-solid fa-chart-bar" style="color:#a78bfa;margin-right:8px"></i>Comparative Market Analysis
+          </h3>
+          <div id="cma-listing-label" style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px"></div>
+        </div>
+        <button onclick="closeModal('modal-cma')" style="width:30px;height:30px;border-radius:50%;background:#131F38;border:none;color:rgba(255,255,255,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <div class="mbody">
+      <!-- Manual input (hanya tampil jika tidak ada listing_id) -->
+      <div id="cma-form" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label class="form-label">Tipe Properti</label>
+            <select id="cma-tipe" class="form-input" style="font-size:13px">
+              <option value="Rumah">Rumah</option><option value="Ruko">Ruko</option>
+              <option value="Tanah">Tanah</option><option value="Apartemen">Apartemen</option>
+              <option value="Gudang">Gudang</option><option value="Kios">Kios</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Status Transaksi</label>
+            <select id="cma-status" class="form-input" style="font-size:13px">
+              <option value="Jual">Jual</option><option value="Sewa">Sewa</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label class="form-label">Kecamatan</label>
+            <input id="cma-kecamatan" type="text" class="form-input" style="font-size:13px" placeholder="e.g. Gubeng"/>
+          </div>
+          <div>
+            <label class="form-label">Kota (opsional)</label>
+            <input id="cma-kota" type="text" class="form-input" style="font-size:13px" placeholder="e.g. Surabaya"/>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
+          <div>
+            <label class="form-label">LT Subyek (m²)</label>
+            <input id="cma-lt" type="number" class="form-input" style="font-size:13px" placeholder="Opsional"/>
+          </div>
+          <div>
+            <label class="form-label">LB Subyek (m²)</label>
+            <input id="cma-lb" type="number" class="form-input" style="font-size:13px" placeholder="Opsional"/>
+          </div>
+          <div>
+            <label class="form-label">Harga Subyek (Rp)</label>
+            <input id="cma-harga" type="number" class="form-input" style="font-size:13px" placeholder="Opsional"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Radius + link tambah data pasar -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:8px 12px">
+          <i class="fa-solid fa-location-dot" style="font-size:12px;color:#a78bfa"></i>
+          <label style="font-size:12px;color:rgba(255,255,255,0.5);white-space:nowrap">Radius</label>
+          <select id="cma-radius" class="form-input" style="flex:1;font-size:12px;padding:2px 6px;background:transparent;border:none;color:#fff">
+            <option value="0.5">0.5 km</option>
+            <option value="1" selected>1 km</option>
+            <option value="2">2 km</option>
+            <option value="3">3 km</option>
+            <option value="5">5 km</option>
+          </select>
+        </div>
+        <button onclick="openMarketComps()" style="flex-shrink:0;padding:8px 12px;border-radius:9px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);color:#34d399;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">
+          <i class="fa-solid fa-plus" style="margin-right:5px"></i>Data Portal
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div id="cma-loading" style="display:none;text-align:center;padding:36px 0">
+        <div style="width:36px;height:36px;border:3px solid rgba(167,139,250,0.2);border-top-color:#a78bfa;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px"></div>
+        <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.45)">Mengambil data pembanding…</p>
+      </div>
+
+      <!-- Result area -->
+      <div id="cma-result" style="display:none"></div>
+
+      <!-- Generate button -->
+      <button id="cma-btn" onclick="generateCma()"
+        style="width:100%;padding:12px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#a78bfa);border:none;color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-top:4px">
+        <i class="fa-solid fa-chart-bar" style="margin-right:8px"></i>Generate CMA
+      </button>
+    </div>
+  </div>
+</div>
+<!-- ── END modal-cma ──────────────────────────────────────── -->
+
+<!-- ★ MARKET COMPS — Tambah Data Pasar dari Portal Properti -->
+<div id="modal-market-comps" class="modal-overlay">
+  <div class="modal-sheet" style="max-width:580px">
+    <div class="mheader">
+      <div class="drag-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <h3 style="font-family:'DM Serif Display',serif;font-size:17px;color:#fff">
+            <i class="fa-solid fa-house-circle-check" style="color:#34d399;margin-right:8px"></i>Data Pasar dari Portal
+          </h3>
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px">Rumah123 · OLX · Lamudi · PinHome · Lainnya</div>
+        </div>
+        <button onclick="closeModal('modal-market-comps')" style="width:30px;height:30px;border-radius:50%;background:#131F38;border:none;color:rgba(255,255,255,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <div class="mbody">
+      <!-- Form tambah -->
+      <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:12px;padding:14px;margin-bottom:14px">
+        <div style="font-size:11px;color:#34d399;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Tambah Data Baru</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label class="form-label">Sumber Portal</label>
+            <select id="mc-sumber" class="form-input" style="font-size:13px">
+              <option value="Rumah123">Rumah123</option>
+              <option value="OLX">OLX</option>
+              <option value="Lamudi">Lamudi</option>
+              <option value="PinHome">PinHome</option>
+              <option value="99.co">99.co</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Tipe Properti</label>
+            <select id="mc-tipe" class="form-input" style="font-size:13px">
+              <option value="Rumah">Rumah</option><option value="Ruko">Ruko</option>
+              <option value="Tanah">Tanah</option><option value="Apartemen">Apartemen</option>
+              <option value="Gudang">Gudang</option><option value="Kios">Kios</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label class="form-label">Status Transaksi</label>
+            <select id="mc-status" class="form-input" style="font-size:13px">
+              <option value="Jual">Jual</option><option value="Sewa">Sewa</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Harga (Rp) <span style="color:#f87171">*</span></label>
+            <input id="mc-harga" type="number" class="form-input" style="font-size:13px" placeholder="Contoh: 850000000"/>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label class="form-label">LT (m²)</label>
+            <input id="mc-lt" type="number" class="form-input" style="font-size:13px" placeholder="Opsional"/>
+          </div>
+          <div>
+            <label class="form-label">LB (m²)</label>
+            <input id="mc-lb" type="number" class="form-input" style="font-size:13px" placeholder="Opsional"/>
+          </div>
+          <div>
+            <label class="form-label">KT / KM</label>
+            <div style="display:flex;gap:4px">
+              <input id="mc-kt" type="number" class="form-input" style="font-size:13px;width:50%;padding:8px 6px" placeholder="KT"/>
+              <input id="mc-km" type="number" class="form-input" style="font-size:13px;width:50%;padding:8px 6px" placeholder="KM"/>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label class="form-label">Kecamatan <span style="color:#f87171">*</span></label>
+            <input id="mc-kecamatan" type="text" class="form-input" style="font-size:13px" placeholder="e.g. Gubeng"/>
+          </div>
+          <div>
+            <label class="form-label">Kota</label>
+            <input id="mc-kota" type="text" class="form-input" style="font-size:13px" placeholder="e.g. Surabaya"/>
+          </div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label class="form-label">Judul / Nama Listing di Portal</label>
+          <input id="mc-judul" type="text" class="form-input" style="font-size:13px" placeholder="Opsional"/>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label class="form-label">Koordinat Lat</label>
+            <input id="mc-lat" type="number" step="any" class="form-input" style="font-size:13px" placeholder="-7.257…"/>
+          </div>
+          <div>
+            <label class="form-label">Koordinat Lng</label>
+            <input id="mc-lng" type="number" step="any" class="form-input" style="font-size:13px" placeholder="112.752…"/>
+          </div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label class="form-label">URL Listing di Portal</label>
+          <input id="mc-url" type="url" class="form-input" style="font-size:13px" placeholder="https://…"/>
+        </div>
+        <div style="margin-bottom:12px">
+          <label class="form-label">Catatan</label>
+          <input id="mc-catatan" type="text" class="form-input" style="font-size:13px" placeholder="Opsional"/>
+        </div>
+        <button id="mc-save-btn" onclick="saveMarketComp()"
+          style="width:100%;padding:11px;border-radius:10px;background:linear-gradient(135deg,rgba(16,185,129,0.8),rgba(5,150,105,0.9));border:none;color:#fff;font-size:13px;font-weight:600;cursor:pointer">
+          <i class="fa-solid fa-floppy-disk" style="margin-right:7px"></i>Simpan ke Data Pasar
+        </button>
+      </div>
+
+      <!-- Daftar data tersimpan -->
+      <div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">
+          Data Tersimpan <span id="mc-count" style="color:#a78bfa"></span>
+        </div>
+        <div id="mc-list" style="display:flex;flex-direction:column;gap:8px">
+          <div style="text-align:center;padding:20px;font-size:12px;color:rgba(255,255,255,0.3)">Memuat…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ── END modal-market-comps ─────────────────────────────── -->
+
+<!-- ★ Perjanjian Jasa Pemasaran + Lembar Inspeksi (LSP Dok 1) -->
+<div id="modal-perjanjian" class="modal-overlay">
+  <div class="modal-sheet" style="max-width:660px">
+    <div class="mheader">
+      <div class="drag-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <h3 style="font-family:'DM Serif Display',serif;font-size:17px;color:#fff">
+            <i class="fa-solid fa-file-signature" style="color:#4ade80;margin-right:8px"></i>Perjanjian Jasa Pemasaran
+          </h3>
+          <div id="perj-listing-label" style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px"></div>
+        </div>
+        <button onclick="closeModal('modal-perjanjian')" style="width:30px;height:30px;border-radius:50%;background:#131F38;border:none;color:rgba(255,255,255,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <div class="mbody">
+
+      <!-- Tab switcher -->
+      <div style="display:flex;gap:6px;margin-bottom:16px">
+        <button id="perj-tab-btn-1" onclick="switchPerjTab(1)"
+          style="flex:1;padding:9px;border-radius:10px;background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.3);color:#4ade80;font-size:12px;font-weight:600;cursor:pointer">
+          <i class="fa-solid fa-file-contract" style="margin-right:5px"></i>Perjanjian
+        </button>
+        <button id="perj-tab-btn-2" onclick="switchPerjTab(2)"
+          style="flex:1;padding:9px;border-radius:10px;background:#131F38;border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.4);font-size:12px;font-weight:600;cursor:pointer">
+          <i class="fa-solid fa-clipboard-check" style="margin-right:5px"></i>Lembar Inspeksi
+        </button>
+      </div>
+
+      <!-- TAB 1: Data Perjanjian -->
+      <div id="perj-tab-1">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label class="form-label">Jenis Perjanjian</label>
+            <select id="perj-jenis" class="form-input" style="font-size:13px">
+              <option value="Eksklusif">Eksklusif</option>
+              <option value="Open">Open (Non-Eksklusif)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Komisi (%)</label>
+            <input id="perj-komisi" type="number" step="0.5" min="0" max="10" class="form-input" style="font-size:13px" placeholder="e.g. 2"/>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label class="form-label">Tanggal Mulai</label>
+            <input id="perj-tgl-mulai" type="date" class="form-input" style="font-size:13px"/>
+          </div>
+          <div>
+            <label class="form-label">Tanggal Berakhir</label>
+            <input id="perj-tgl-akhir" type="date" class="form-input" style="font-size:13px"/>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label class="form-label">Nama Pemilik</label>
+            <input id="perj-nama-pemilik" type="text" class="form-input" style="font-size:13px" placeholder="Nama sesuai KTP"/>
+          </div>
+          <div>
+            <label class="form-label">No WA Pemilik</label>
+            <input id="perj-wa-pemilik" type="tel" class="form-input" style="font-size:13px" placeholder="08xxx"/>
+          </div>
+        </div>
+        <div style="margin-bottom:14px">
+          <label class="form-label">Catatan Perjanjian (opsional)</label>
+          <textarea id="perj-catatan" rows="2" class="form-input" style="resize:none;font-size:13px" placeholder="Ketentuan khusus, pengecualian, dll."></textarea>
+        </div>
+        <button onclick="switchPerjTab(2)"
+          style="width:100%;padding:11px;border-radius:10px;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.25);color:#4ade80;font-size:13px;font-weight:600;cursor:pointer">
+          Lanjut ke Lembar Inspeksi <i class="fa-solid fa-arrow-right" style="margin-left:6px"></i>
+        </button>
+      </div>
+
+      <!-- TAB 2: Lembar Inspeksi -->
+      <div id="perj-tab-2" style="display:none">
+        <!-- Kondisi Fisik -->
+        <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Kondisi Fisik Properti</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+          <div style="background:#131F38;border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Atap</div>
+            <select id="perj-kondisi-atap" class="form-input" style="font-size:12px;padding:6px 8px;background:#0D1F3C">
+              <option value="Baik">Baik</option><option value="Cukup">Cukup</option><option value="Kurang">Kurang</option><option value="Tidak_Dicek">Tidak Dicek</option>
+            </select>
+          </div>
+          <div style="background:#131F38;border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Dinding</div>
+            <select id="perj-kondisi-dinding" class="form-input" style="font-size:12px;padding:6px 8px;background:#0D1F3C">
+              <option value="Baik">Baik</option><option value="Cukup">Cukup</option><option value="Kurang">Kurang</option><option value="Tidak_Dicek">Tidak Dicek</option>
+            </select>
+          </div>
+          <div style="background:#131F38;border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Lantai</div>
+            <select id="perj-kondisi-lantai" class="form-input" style="font-size:12px;padding:6px 8px;background:#0D1F3C">
+              <option value="Baik">Baik</option><option value="Cukup">Cukup</option><option value="Kurang">Kurang</option><option value="Tidak_Dicek">Tidak Dicek</option>
+            </select>
+          </div>
+          <div style="background:#131F38;border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Listrik</div>
+            <select id="perj-kondisi-listrik" class="form-input" style="font-size:12px;padding:6px 8px;background:#0D1F3C">
+              <option value="Baik">Baik</option><option value="Cukup">Cukup</option><option value="Kurang">Kurang</option><option value="Tidak_Dicek">Tidak Dicek</option>
+            </select>
+          </div>
+          <div style="background:#131F38;border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Air / Plumbing</div>
+            <select id="perj-kondisi-air" class="form-input" style="font-size:12px;padding:6px 8px;background:#0D1F3C">
+              <option value="Baik">Baik</option><option value="Cukup">Cukup</option><option value="Kurang">Kurang</option><option value="Tidak_Dicek">Tidak Dicek</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Legalitas -->
+        <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Kelengkapan Dokumen Legal</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+          <div style="background:#131F38;border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Sertifikat Tersedia</div>
+            <select id="perj-sertifikat" class="form-input" style="font-size:12px;padding:6px 8px;background:#0D1F3C">
+              <option value="TRUE">Ada</option>
+              <option value="FALSE">Tidak Ada / Belum Dicek</option>
+            </select>
+          </div>
+          <div style="background:#131F38;border-radius:10px;padding:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">IMB / PBG Tersedia</div>
+            <select id="perj-imb" class="form-input" style="font-size:12px;padding:6px 8px;background:#0D1F3C">
+              <option value="TRUE">Ada</option>
+              <option value="FALSE">Tidak Ada / Belum Dicek</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Catatan Inspeksi -->
+        <div style="margin-bottom:12px">
+          <label class="form-label">Catatan Inspeksi</label>
+          <textarea id="perj-catatan-inspeksi" rows="3" class="form-input" style="resize:none;font-size:13px"
+            placeholder="Deskripsi kondisi umum, kerusakan, item yang perlu diperbaiki, dll."></textarea>
+        </div>
+
+        <!-- Foto Inspeksi -->
+        <div style="margin-bottom:16px">
+          <label class="form-label">URL Foto Inspeksi (maks 4, dari Camera Roll)</label>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <input id="perj-foto-1" type="url" class="form-input" style="font-size:11px" placeholder="https://res.cloudinary.com/..."/>
+            <input id="perj-foto-2" type="url" class="form-input" style="font-size:11px" placeholder="https://res.cloudinary.com/..."/>
+            <input id="perj-foto-3" type="url" class="form-input" style="font-size:11px" placeholder="https://res.cloudinary.com/..."/>
+            <input id="perj-foto-4" type="url" class="form-input" style="font-size:11px" placeholder="https://res.cloudinary.com/..."/>
+          </div>
+          <p style="font-size:10px;color:rgba(255,255,255,0.3);margin:6px 0 0">Salin URL foto dari halaman Camera Roll.</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons (selalu tampil) -->
+      <div id="perj-actions" style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button onclick="downloadPerjanjianPdf()" id="perj-btn-pdf1"
+            style="padding:11px;border-radius:10px;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.25);color:#4ade80;font-size:12px;font-weight:600;cursor:pointer">
+            <i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>PDF Perjanjian
+          </button>
+          <button onclick="downloadInspeksiPdf()" id="perj-btn-pdf2"
+            style="padding:11px;border-radius:10px;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.25);color:#60a5fa;font-size:12px;font-weight:600;cursor:pointer">
+            <i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>PDF Inspeksi
+          </button>
+        </div>
+        <button onclick="savePerjanjianToCRM()" id="perj-btn-save"
+          style="width:100%;padding:12px;border-radius:10px;background:linear-gradient(135deg,#059669,#34d399);border:none;color:#fff;font-size:14px;font-weight:600;cursor:pointer">
+          <i class="fa-solid fa-floppy-disk" style="margin-right:8px"></i>Simpan & Upload ke CRM
+        </button>
+      </div>
+
+      <!-- Success state -->
+      <div id="perj-success" style="display:none;background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.2);border-radius:12px;padding:16px;margin-top:8px">
+        <div style="font-size:13px;font-weight:700;color:#4ade80;margin-bottom:8px"><i class="fa-solid fa-circle-check" style="margin-right:6px"></i>Tersimpan di CRM</div>
+        <div id="perj-success-links" style="font-size:12px;color:rgba(255,255,255,0.6)"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- ── END modal-perjanjian ───────────────────────────────── -->
+
+<!-- OPEN HOUSE / SHOWING — LSP Dok 3 -->
+<div id="modal-openhouse" class="modal-overlay">
+  <div class="modal-container" style="max-width:520px;width:100%;max-height:90vh;overflow-y:auto;border-radius:16px;background:#0d1b2e;padding:0">
+    <div class="modal-header" style="padding:16px 18px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0d1b2e;z-index:1">
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">LSP · Dok 3</div>
+        <div id="oh-modal-title" style="font-size:16px;font-weight:700;color:#fff">Open House / Showing</div>
+      </div>
+      <button onclick="closeModal('modal-openhouse')" style="width:30px;height:30px;border-radius:50%;background:#131F38;border:none;color:rgba(255,255,255,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div style="padding:18px">
+
+      <!-- Screen: list events -->
+      <div id="oh-screen-list">
+        <!-- Create form -->
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:16px">
+          <div style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:12px">Buat Event Baru</div>
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <div style="flex:1">
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:4px">TIPE</div>
+              <select id="oh-tipe" style="width:100%;padding:9px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px">
+                <option value="Open_House">Open House</option>
+                <option value="Showing">Showing</option>
+              </select>
+            </div>
+            <div style="flex:1">
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:4px">TANGGAL</div>
+              <input id="oh-tanggal" type="date" style="width:100%;padding:9px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <div style="flex:1">
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:4px">JAM MULAI</div>
+              <input id="oh-jam-mulai" type="time" style="width:100%;padding:9px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px">
+            </div>
+            <div style="flex:1">
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:4px">JAM SELESAI</div>
+              <input id="oh-jam-selesai" type="time" style="width:100%;padding:9px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px">
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:4px">LOKASI <span style="font-size:10px;opacity:0.6">(opsional, default alamat properti)</span></div>
+            <input id="oh-lokasi" type="text" placeholder="Alamat spesifik event..." style="width:100%;padding:9px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px">
+          </div>
+          <div style="margin-bottom:12px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:4px">CATATAN <span style="font-size:10px;opacity:0.6">(opsional)</span></div>
+            <input id="oh-catatan" type="text" placeholder="Catatan tambahan..." style="width:100%;padding:9px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px">
+          </div>
+          <div id="oh-form-err" style="display:none;font-size:12px;color:#f87171;margin-bottom:8px"></div>
+          <button onclick="createOhEvent()" id="btn-oh-create" style="width:100%;padding:11px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:none;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Buat Event</button>
+        </div>
+
+        <!-- Event list -->
+        <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.4);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px">Event Sebelumnya</div>
+        <div id="oh-event-list"><div style="text-align:center;padding:20px;font-size:13px;color:rgba(255,255,255,0.3)">Memuat…</div></div>
+      </div>
+
+      <!-- Screen: event detail + QR + guest list -->
+      <div id="oh-screen-detail" style="display:none">
+        <button onclick="showOhScreen('list')" style="display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:rgba(255,255,255,0.5);font-size:13px;cursor:pointer;margin-bottom:14px;padding:0">
+          <i class="fa-solid fa-arrow-left" style="font-size:11px"></i> Kembali
+        </button>
+        <div id="oh-detail-content"></div>
+        <!-- Tambah Tamu Manual -->
+        <div style="margin-top:16px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden">
+          <button onclick="toggleOhManualForm()" id="btn-oh-manual-toggle" style="width:100%;padding:11px 14px;background:none;border:none;color:rgba(255,255,255,0.6);font-size:13px;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between">
+            <span><i class="fa-solid fa-user-plus" style="margin-right:7px;color:#fbbf24"></i>Tambah Tamu Manual</span>
+            <i class="fa-solid fa-chevron-down" id="oh-manual-chevron" style="font-size:11px;transition:transform 0.2s"></i>
+          </button>
+          <div id="oh-manual-form" style="display:none;padding:0 14px 14px">
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <div style="flex:1">
+                <div style="font-size:10px;color:rgba(255,255,255,0.35);margin-bottom:3px">NAMA <span style="color:#f87171">*</span></div>
+                <input id="ohm-nama" type="text" placeholder="Nama tamu" style="width:100%;padding:8px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px">
+              </div>
+              <div style="flex:1">
+                <div style="font-size:10px;color:rgba(255,255,255,0.35);margin-bottom:3px">NO WA <span style="color:#f87171">*</span></div>
+                <input id="ohm-wa" type="tel" placeholder="08xxxxxxxxxx" inputmode="numeric" style="width:100%;padding:8px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px">
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <div style="flex:1">
+                <div style="font-size:10px;color:rgba(255,255,255,0.35);margin-bottom:3px">KOTA ASAL</div>
+                <input id="ohm-kota" type="text" placeholder="Surabaya, dll." style="width:100%;padding:8px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px">
+              </div>
+              <div style="flex:1">
+                <div style="font-size:10px;color:rgba(255,255,255,0.35);margin-bottom:3px">TUJUAN</div>
+                <select id="ohm-minat" style="width:100%;padding:8px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px">
+                  <option value="Lihat">Melihat</option>
+                  <option value="Beli">Berminat Beli</option>
+                  <option value="Sewa">Berminat Sewa</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="font-size:10px;color:rgba(255,255,255,0.35);margin-bottom:3px">CATATAN</div>
+              <input id="ohm-catatan" type="text" placeholder="Catatan opsional..." style="width:100%;padding:8px 10px;border-radius:8px;background:#1a2a4a;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px">
+            </div>
+            <div id="ohm-err" style="display:none;font-size:12px;color:#f87171;margin-bottom:8px"></div>
+            <button onclick="addOhGuestManual()" id="btn-ohm-submit" style="width:100%;padding:9px;border-radius:8px;background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;font-size:13px;font-weight:600;cursor:pointer">
+              <i class="fa-solid fa-plus" style="margin-right:5px"></i>Tambah ke Buku Tamu
+            </button>
+          </div>
+        </div>
+
+        <!-- Guest list -->
+        <div style="margin-top:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.4);letter-spacing:0.5px;text-transform:uppercase">Daftar Tamu</div>
+            <button onclick="downloadBukuTamuPdf()" style="padding:6px 12px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);font-size:12px;cursor:pointer"><i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>PDF Buku Tamu</button>
+          </div>
+          <div id="oh-guest-list"><div style="text-align:center;padding:16px;font-size:13px;color:rgba(255,255,255,0.3)">Memuat daftar tamu…</div></div>
+        </div>
+      </div>
+
+    </div><!-- /padding -->
+  </div>
+</div>
+<!-- ── END modal-openhouse ──────────────────────────────────── -->
+
+<!-- MARKETING REPORT — Laporan Aktivitas Pemasaran ke Pemilik (LSP Dok 4) -->
+<div id="modal-marketing-report" class="modal-overlay">
+  <div class="modal-container" style="max-width:560px;width:100%;max-height:92vh;overflow-y:auto;border-radius:16px;background:#0d1b2e;padding:0">
+    <!-- Sticky header -->
+    <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0d1b2e;z-index:2">
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">LSP · Dok 4</div>
+        <div id="mr-modal-title" style="font-size:15px;font-weight:700;color:#fff">Laporan Aktivitas Pemasaran</div>
+      </div>
+      <button onclick="closeModal('modal-marketing-report')" style="width:30px;height:30px;border-radius:50%;background:#131F38;border:none;color:rgba(255,255,255,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Loading -->
+    <div id="mr-loading" style="text-align:center;padding:40px 20px">
+      <div style="font-size:28px;margin-bottom:10px">⏳</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.4)">Mengumpulkan data aktivitas…</div>
+    </div>
+
+    <!-- Content (hidden until loaded) -->
+    <div id="mr-content" style="display:none;padding:16px">
+
+      <!-- Action buttons -->
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button onclick="downloadMarketingPdf()" style="flex:1;padding:11px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:none;color:#fff;font-size:13px;font-weight:600;cursor:pointer">
+          <i class="fa-solid fa-file-pdf" style="margin-right:6px"></i>Export PDF
+        </button>
+        <button onclick="sendMarketingWA()" style="flex:1;padding:11px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#fff;font-size:13px;font-weight:600;cursor:pointer">
+          <i class="fa-brands fa-whatsapp" style="margin-right:6px"></i>Kirim ke Pemilik
+        </button>
+      </div>
+
+      <!-- Agreement banner -->
+      <div id="mr-agreement-box" style="margin-bottom:14px"></div>
+
+      <!-- Summary stats -->
+      <div id="mr-stats" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:16px"></div>
+
+      <!-- Activity sections (rendered by JS) -->
+      <div id="mr-sections"></div>
+
+      <!-- Upload Penawaran Minat -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-top:4px">
+        <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px">
+          <i class="fa-solid fa-paperclip" style="margin-right:5px;color:#f59e0b"></i>Upload Bukti Penawaran Minat
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:10px">Screenshot WA/percakapan calon pembeli yang menyatakan minat (PDF, maks 10MB)</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <input id="mr-pm-file" type="file" accept="application/pdf" style="display:none" onchange="uploadPenawaranMinat()">
+          <button onclick="document.getElementById('mr-pm-file').click()" style="padding:9px 14px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;font-size:12px;cursor:pointer">
+            <i class="fa-solid fa-upload" style="margin-right:5px"></i>Pilih File PDF
+          </button>
+          <div id="mr-pm-status" style="font-size:12px;color:rgba(255,255,255,0.4)"></div>
+        </div>
+        <div id="mr-pm-list"></div>
+      </div>
+
+    </div><!-- /mr-content -->
+  </div>
+</div>
+<!-- ── END modal-marketing-report ──────────────────────────── -->
+
+<!-- LSP PORTFOLIO — Checklist 6 Dokumen Portofolio LSP -->
+<div id="modal-lsp-portfolio" class="modal-overlay">
+  <div class="modal-container" style="max-width:540px;width:100%;max-height:92vh;overflow-y:auto;border-radius:16px;background:#0d1b2e;padding:0">
+    <!-- Header -->
+    <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0d1b2e;z-index:2">
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">LSP · Broker Properti Indonesia</div>
+        <div id="lsp-modal-title" style="font-size:15px;font-weight:700;color:#fff">Portofolio LSP</div>
+      </div>
+      <button onclick="closeModal('modal-lsp-portfolio')" style="width:30px;height:30px;border-radius:50%;background:#131F38;border:none;color:rgba(255,255,255,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Loading -->
+    <div id="lsp-loading" style="text-align:center;padding:40px 20px">
+      <div style="font-size:28px;margin-bottom:10px">📋</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.4)">Memeriksa kelengkapan dokumen…</div>
+    </div>
+
+    <!-- Content -->
+    <div id="lsp-content" style="display:none;padding:16px">
+      <!-- Progress summary -->
+      <div id="lsp-summary" style="margin-bottom:16px"></div>
+      <!-- 6 dokumen cards -->
+      <div id="lsp-docs"></div>
+      <!-- Action buttons -->
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button onclick="downloadLspChecklist()" style="flex:1;padding:10px;border-radius:10px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#818cf8;font-size:12px;font-weight:600;cursor:pointer">
+          <i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>Checklist PDF
+        </button>
+        <button onclick="openLspDok6()" style="flex:1;padding:10px;border-radius:10px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.25);color:#fbbf24;font-size:12px;font-weight:600;cursor:pointer">
+          <i class="fa-solid fa-database" style="margin-right:5px"></i>Laporan CRM (Dok 6)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ── END modal-lsp-portfolio ──────────────────────────────── -->
+
+<!-- LSP DOK 6 — Laporan CRM modal -->
+<div id="modal-lsp-dok6" class="modal-overlay">
+  <div class="modal-container" style="max-width:520px;width:100%;max-height:90vh;overflow-y:auto;border-radius:16px;background:#0d1b2e;padding:0">
+    <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0d1b2e;z-index:2">
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">LSP · Dok 6</div>
+        <div style="font-size:15px;font-weight:700;color:#fff">Laporan CRM — Database Customer</div>
+      </div>
+      <button onclick="closeModal('modal-lsp-dok6')" style="width:30px;height:30px;border-radius:50%;background:#131F38;border:none;color:rgba(255,255,255,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="lsp-dok6-loading" style="text-align:center;padding:30px 20px">
+      <div style="font-size:13px;color:rgba(255,255,255,0.4)">Memuat data…</div>
+    </div>
+    <div id="lsp-dok6-content" style="display:none;padding:16px">
+      <div id="lsp-dok6-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px"></div>
+      <button onclick="downloadLspCrmPdf()" style="width:100%;padding:11px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:none;color:#fff;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:14px">
+        <i class="fa-solid fa-file-pdf" style="margin-right:6px"></i>Export PDF Laporan CRM
+      </button>
+      <div id="lsp-dok6-sections"></div>
+    </div>
+  </div>
+</div>
+<!-- ── END modal-lsp-dok6 ───────────────────────────────────── -->
 
 <!-- VIGEN — Create Ads Content -->
 <div id="modal-vigen" class="modal-overlay">
@@ -7518,31 +8162,11 @@ async function saveApraisalResult(type) {
         <span id="sc-char-count" style="font-size:11px;color:rgba(255,255,255,0.35)">0 karakter</span>
       </div>
 
-      <!-- CTA Link -->
-      <div style="background:#131F38;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;margin-bottom:14px">
-        <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Link CTA</div>
-        <div id="sc-cta-url" style="font-size:11px;color:#60a5fa;word-break:break-all;line-height:1.5;margin-bottom:10px;min-height:14px"></div>
-        <div style="display:flex;gap:8px">
-          <button onclick="_scCopyLink()"
-            style="flex:1;background:#1e3a5f;border:1px solid rgba(96,165,250,0.3);color:#60a5fa;border-radius:8px;padding:8px 10px;font-size:12px;cursor:pointer">
-            📋 Salin Link
-          </button>
-          <button onclick="_scOpenCtaLink()"
-            style="flex:1;background:rgba(96,165,250,0.15);border:1px solid rgba(96,165,250,0.4);color:#60a5fa;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer">
-            🔗 Buka Link
-          </button>
-        </div>
-      </div>
-
       <!-- Action Buttons -->
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button onclick="_scCopyCaption()"
           style="flex:1;min-width:110px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#22C55E;border-radius:12px;padding:11px 8px;font-size:12px;font-weight:700;cursor:pointer">
           📋 Salin Caption
-        </button>
-        <button onclick="_scCopyAll()"
-          style="flex:1;min-width:130px;background:rgba(212,168,83,0.1);border:1px solid rgba(212,168,83,0.3);color:#D4A853;border-radius:12px;padding:11px 8px;font-size:12px;font-weight:700;cursor:pointer">
-          📋 Salin + Link
         </button>
         <button id="sc-regen-btn" onclick="_scGenerateCaption()"
           style="flex:1;min-width:110px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);color:#a78bfa;border-radius:12px;padding:11px 8px;font-size:12px;font-weight:400;cursor:pointer">

@@ -88,6 +88,15 @@ const SHEETS = {
   NEWS:          'NEWS',
   // ★ Buyer Request Matching — database permintaan properti dari leads / Web Mansion
   BUYER_REQUESTS: 'BUYER_REQUESTS',
+  // ★ LSP — Comparative Market Analysis log
+  CMA_LOG: 'CMA_LOG',
+  // ★ LSP — Perjanjian Jasa Pemasaran + Lembar Inspeksi
+  LISTING_AGREEMENT: 'LISTING_AGREEMENT',
+  // ★ LSP — Open House / Showing events + Buku Tamu
+  OPEN_HOUSE: 'OPEN_HOUSE',
+  GUEST_BOOK: 'GUEST_BOOK',
+  // ★ CMA — Data Pasar Manual dari Portal (Rumah123, OLX, Lamudi, PinHome, dll)
+  MARKET_COMPS: 'MARKET_COMPS',
 };
 
 // ── Column Definitions ─────────────────────────────────────
@@ -921,6 +930,122 @@ const COLUMNS = {
     'Match_IDs',       // P  JSON array listing IDs yang cocok
     'Notif_WA_Sent',   // Q  TRUE|FALSE — notif sudah dikirim ke agen listing
     'Created_At',      // R  ISO datetime
+  ],
+
+  // ★ LISTING_AGREEMENT — Perjanjian Jasa Pemasaran + Lembar Inspeksi
+  LISTING_AGREEMENT: [
+    'ID',                // A  UUID
+    'Listing_ID',        // B  FK ke LISTING
+    'Agen_ID',           // C  FK ke AGENTS
+    'Agen_Nama',         // D  denormalized
+    'Jenis',             // E  Eksklusif | Open
+    'Tanggal_Mulai',     // F  YYYY-MM-DD
+    'Tanggal_Berakhir',  // G  YYYY-MM-DD
+    'Komisi_Persen',     // H  angka (%)
+    'Nama_Pemilik',      // I  nama pemilik properti
+    'No_WA_Pemilik',     // J  nomor WA pemilik
+    'Alamat_Properti',   // K  dari listing
+    'Harga_Listing',     // L  harga properti (angka)
+    'Kondisi_Atap',      // M  Baik|Cukup|Kurang|Tidak_Dicek
+    'Kondisi_Dinding',   // N
+    'Kondisi_Lantai',    // O
+    'Kondisi_Listrik',   // P
+    'Kondisi_Air',       // Q
+    'Sertifikat_Ada',    // R  TRUE|FALSE
+    'IMB_PBG_Ada',       // S  TRUE|FALSE
+    'Catatan_Inspeksi',  // T  textarea
+    'Foto_Inspeksi_URLs',// U  JSON array URL Cloudinary (maks 6)
+    'Status',            // V  Aktif|Berakhir|Dibatalkan
+    'Perjanjian_Doc_ID', // W  LEGAL_DOCS ID → Google Drive PDF perjanjian
+    'Perjanjian_URL',    // X  Google Drive view URL
+    'Inspeksi_Doc_ID',   // Y  LEGAL_DOCS ID → Google Drive PDF inspeksi
+    'Inspeksi_URL',      // Z  Google Drive view URL
+    'Catatan',           // AA catatan umum
+    'Created_At',        // AB ISO datetime
+    'Updated_At',        // AC ISO datetime
+  ],
+
+  // ★ OPEN_HOUSE — Event Open House / Showing per listing
+  OPEN_HOUSE: [
+    'ID',           // A  UUID
+    'Listing_ID',   // B  FK ke LISTING
+    'Agen_ID',      // C  FK ke AGENTS
+    'Agen_Nama',    // D  denormalized
+    'Tipe',         // E  Open_House | Showing
+    'Tanggal',      // F  YYYY-MM-DD
+    'Jam_Mulai',    // G  HH:MM
+    'Jam_Selesai',  // H  HH:MM
+    'Lokasi',       // I  alamat spesifik event
+    'Token',        // J  16-char hex (URL buku tamu publik)
+    'Jumlah_Tamu',  // K  counter (auto-update saat tamu submit)
+    'Status',       // L  Aktif | Selesai | Dibatalkan
+    'Catatan',      // M  opsional
+    'Created_At',   // N  ISO datetime
+  ],
+
+  // ★ GUEST_BOOK — Buku Tamu Open House / Showing
+  GUEST_BOOK: [
+    'ID',          // A  UUID
+    'Event_ID',    // B  FK ke OPEN_HOUSE
+    'Listing_ID',  // C  FK ke LISTING (denormalized)
+    'Nama_Tamu',   // D
+    'No_WA',       // E
+    'Email',       // F  opsional
+    'Asal_Kota',   // G  opsional
+    'Minat',       // H  Beli | Sewa | Lihat | Lainnya
+    'Catatan',     // I  opsional
+    'Lead_ID',     // J  FK ke LEADS (auto-created atau existing)
+    'Created_At',  // K  ISO datetime
+  ],
+
+  // ★ CMA_LOG — Log Comparative Market Analysis per agen
+  CMA_LOG: [
+    'ID',                   // A  UUID
+    'Listing_ID',           // B  FK ke LISTING (kosong jika input manual)
+    'Agen_ID',              // C  FK ke AGENTS
+    'Agen_Nama',            // D  denormalized
+    'Tanggal',              // E  ISO datetime
+    'Tipe_Properti',        // F
+    'Status_Transaksi',     // G  Jual|Sewa
+    'Kecamatan',            // H
+    'Kota',                 // I
+    'Luas_Tanah_Subyek',    // J  m²
+    'Luas_Bangunan_Subyek', // K  m²
+    'Harga_Subyek',         // L  angka
+    'Jumlah_Pembanding',    // M  jumlah listing komparabel
+    'Rata2_HPM_Tanah',      // N  rata-rata harga/m² tanah
+    'Rata2_HPM_Bgn',        // O  rata-rata harga/m² bangunan
+    'Median_Harga',         // P  median harga pembanding
+    'Harga_Min',            // Q  harga minimum pembanding
+    'Harga_Max',            // R  harga maksimum pembanding
+    'Harga_Reko_Min',       // S  rekomendasi harga bawah (median−10%)
+    'Harga_Reko_Max',       // T  rekomendasi harga atas (median+10%)
+    'PDF_URL',              // U  URL PDF jika sudah diupload (opsional)
+  ],
+
+  // ★ MARKET_COMPS — Data harga pembanding dari portal properti (manual input)
+  MARKET_COMPS: [
+    'ID',              // A  UUID
+    'Tanggal_Input',   // B  YYYY-MM-DD
+    'Sumber',          // C  Rumah123|OLX|Lamudi|PinHome|Lainnya
+    'Judul',           // D  nama/judul listing di portal
+    'Alamat',          // E  alamat lengkap
+    'Kecamatan',       // F
+    'Kota',            // G
+    'Tipe_Properti',   // H  Rumah|Ruko|Tanah|Apartemen|Gudang|Kios
+    'Status_Transaksi',// I  Jual|Sewa
+    'Harga',           // J  angka
+    'Luas_Tanah',      // K  m²
+    'Luas_Bangunan',   // L  m²
+    'Kamar_Tidur',     // M
+    'Kamar_Mandi',     // N
+    'Koordinat_Lat',   // O  decimal latitude
+    'Koordinat_Lng',   // P  decimal longitude
+    'URL_Sumber',      // Q  link ke listing di portal
+    'Catatan',         // R
+    'Agen_ID',         // S
+    'Agen_Nama',       // T
+    'Created_At',      // U  ISO datetime
   ],
 
   // ★ KNOWLEDGE_LOG — Log konten insight yang dikirim ke WAG

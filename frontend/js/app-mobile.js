@@ -1204,6 +1204,21 @@ async function openListingDetail(id) {
       <button onclick="openAIScript('${escapeHtml(id)}','secondary')" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(135deg,rgba(212,168,83,0.15),rgba(168,123,48,0.1));border:1px solid rgba(212,168,83,0.35);color:#D4A853;font-size:13px;font-weight:600;cursor:pointer">
         <i class="fa-solid fa-microphone-lines" style="margin-right:6px"></i>AI Script (Voice Over / HeyGen)
       </button>
+      <button onclick="openCmaModal('${escapeHtml(id)}')" style="width:100%;padding:13px;border-radius:12px;background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.3);color:#a78bfa;font-size:13px;font-weight:600;cursor:pointer">
+        <i class="fa-solid fa-chart-bar" style="margin-right:6px"></i>Buat CMA (Analisis Pasar)
+      </button>
+      <button onclick="openPerjanjianModal('${escapeHtml(id)}')" style="width:100%;padding:13px;border-radius:12px;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.25);color:#4ade80;font-size:13px;font-weight:600;cursor:pointer">
+        <i class="fa-solid fa-file-signature" style="margin-right:6px"></i>Buat Perjanjian + Inspeksi (LSP)
+      </button>
+      <button onclick="openOhModal('${escapeHtml(id)}')" style="width:100%;padding:13px;border-radius:12px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.25);color:#fbbf24;font-size:13px;font-weight:600;cursor:pointer">
+        <i class="fa-solid fa-house-flag" style="margin-right:6px"></i>Open House / Showing (LSP)
+      </button>
+      <button onclick="openMarketingReport('${escapeHtml(id)}')" style="width:100%;padding:13px;border-radius:12px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.25);color:#818cf8;font-size:13px;font-weight:600;cursor:pointer">
+        <i class="fa-solid fa-chart-line" style="margin-right:6px"></i>Laporan Aktivitas Pemasaran (LSP)
+      </button>
+      <button onclick="openLspPortfolio('${escapeHtml(id)}')" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(99,102,241,0.12));border:1px solid rgba(16,185,129,0.3);color:#34d399;font-size:13px;font-weight:600;cursor:pointer">
+        <i class="fa-solid fa-medal" style="margin-right:6px"></i>Cek Portofolio LSP (6 Dokumen)
+      </button>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:4px">
         <button onclick="_openListingIGModal('ig_reels')" style="padding:11px 6px;border-radius:12px;background:rgba(225,48,108,0.1);border:1px solid rgba(225,48,108,0.25);color:#f472b6;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
@@ -14374,18 +14389,6 @@ function _scOpenCaption(index) {
       </div>`;
   }
 
-  // Set CTA URL — render sebagai anchor agar bisa diklik langsung
-  const ctaEl = document.getElementById('sc-cta-url');
-  if (ctaEl) {
-    const u = _scCurrentItem.cta_url || '';
-    ctaEl.setAttribute('data-url', u);
-    if (u) {
-      ctaEl.innerHTML = `<a onclick="event.preventDefault();_scOpenCtaLink()" style="color:#60a5fa;text-decoration:underline;word-break:break-all;cursor:pointer">${u}</a>`;
-    } else {
-      ctaEl.textContent = '—';
-    }
-  }
-
   // Show download button only if foto exists
   const dlBtn = document.getElementById('sc-download-foto-btn');
   if (dlBtn) dlBtn.style.display = _scCurrentItem.foto ? '' : 'none';
@@ -14515,50 +14518,6 @@ async function _scCopyCaption() {
   _scUnlockFlyerBtn();
 }
 
-async function _scCopyLink() {
-  const ctaEl = document.getElementById('sc-cta-url');
-  const link  = ctaEl?.getAttribute('data-url') || ctaEl?.textContent?.trim() || '';
-  if (!link) return showToast('Link tidak tersedia', 'warning');
-  try {
-    await navigator.clipboard.writeText(link);
-  } catch {
-    const tmp = document.createElement('textarea');
-    tmp.value = link;
-    document.body.appendChild(tmp);
-    tmp.select();
-    document.execCommand('copy');
-    document.body.removeChild(tmp);
-  }
-  showToast('Link disalin!', 'success');
-}
-
-async function _scCopyAll() {
-  const textarea = document.getElementById('sc-caption-output');
-  const ctaEl   = document.getElementById('sc-cta-url');
-  const caption = textarea?.value || '';
-  const link    = ctaEl?.getAttribute('data-url') || ctaEl?.textContent?.trim() || '';
-  if (!caption || caption === 'Caption belum di-generate.') return showToast('Belum ada caption', 'warning');
-  const full = link ? caption + '\n\n' + link : caption;
-  try {
-    await navigator.clipboard.writeText(full);
-  } catch {
-    const tmp = document.createElement('textarea');
-    tmp.value = full;
-    document.body.appendChild(tmp);
-    tmp.select();
-    document.execCommand('copy');
-    document.body.removeChild(tmp);
-  }
-  showToast('Caption + Link disalin!', 'success');
-  _scUnlockFlyerBtn();
-}
-
-function _scOpenCtaLink() {
-  const el  = document.getElementById('sc-cta-url');
-  const url = el?.getAttribute('data-url') || '';
-  if (!url || url === '—') return showToast('Link tidak tersedia', 'warning');
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
 
 function _scPrevPage() {
   if (_scPage > 1) { _scPage--; _scLoadItems(); }
@@ -14647,6 +14606,2221 @@ async function _scDownloadFoto() {
     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 1200);
   } catch {
     window.open(url, '_blank');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CMA — Comparative Market Analysis (LSP Portofolio Dokumen 2)
+// ═══════════════════════════════════════════════════════════
+
+let _cmaListingId = null;
+let _cmaLastData  = null;
+
+function openCmaModal(listingId) {
+  _cmaListingId = listingId || null;
+  _cmaLastData  = null;
+
+  const form   = document.getElementById('cma-form');
+  const result = document.getElementById('cma-result');
+  const label  = document.getElementById('cma-listing-label');
+  const btn    = document.getElementById('cma-btn');
+
+  if (listingId) {
+    const listing = _allListings.find(l => l.ID === listingId);
+    if (label) label.textContent = listing
+      ? (listing.Judul || listing.Kode_Listing || '') + ' — ' + (listing.Tipe_Properti || '') + ' ' + (listing.Status_Transaksi || '')
+      : listingId;
+    if (form) form.style.display = 'none';
+  } else {
+    if (label) label.textContent = 'Input manual';
+    if (form)  form.style.display = 'block';
+  }
+
+  if (result)  { result.style.display = 'none'; result.innerHTML = ''; }
+  const loading = document.getElementById('cma-loading');
+  if (loading) loading.style.display = 'none';
+  if (btn)     { btn.style.display = 'block'; btn.disabled = false; btn.style.opacity = '1'; }
+
+  closeModal('modal-listing-detail');
+  setTimeout(() => openModal('modal-cma'), 200);
+}
+
+async function generateCma() {
+  const btn     = document.getElementById('cma-btn');
+  const loading = document.getElementById('cma-loading');
+  const result  = document.getElementById('cma-result');
+  const radius  = document.getElementById('cma-radius')?.value || '1';
+
+  let url = '/cma?radius=' + encodeURIComponent(radius);
+
+  if (_cmaListingId) {
+    url += '&listing_id=' + encodeURIComponent(_cmaListingId);
+  } else {
+    const tipe   = document.getElementById('cma-tipe')?.value   || '';
+    const status = document.getElementById('cma-status')?.value || '';
+    const kec    = (document.getElementById('cma-kecamatan')?.value || '').trim();
+    const kota   = (document.getElementById('cma-kota')?.value   || '').trim();
+    const lt     = document.getElementById('cma-lt')?.value    || '';
+    const lb     = document.getElementById('cma-lb')?.value    || '';
+    const harga  = document.getElementById('cma-harga')?.value || '';
+
+    if (!tipe || !status || !kec) {
+      showToast('Tipe, status transaksi, dan kecamatan wajib diisi', 'error');
+      return;
+    }
+    url += `&tipe=${encodeURIComponent(tipe)}&status_transaksi=${encodeURIComponent(status)}&kecamatan=${encodeURIComponent(kec)}`;
+    if (kota)  url += '&kota='          + encodeURIComponent(kota);
+    if (lt)    url += '&luas_tanah='    + lt;
+    if (lb)    url += '&luas_bangunan=' + lb;
+    if (harga) url += '&harga='         + harga;
+  }
+
+  if (btn)     { btn.disabled = true; btn.style.opacity = '0.6'; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengambil data...'; }
+  if (loading) loading.style.display = 'block';
+  if (result)  { result.style.display = 'none'; result.innerHTML = ''; }
+
+  try {
+    const res = await API.get(url);
+    _cmaLastData = res.data;
+    renderCmaResult(res.data);
+  } catch (err) {
+    showToast('Gagal generate CMA: ' + (err.message || 'Error'), 'error');
+  } finally {
+    if (loading) loading.style.display = 'none';
+    if (btn)     { btn.disabled = false; btn.style.opacity = '1'; btn.innerHTML = '<i class="fa-solid fa-rotate-right" style="margin-right:8px"></i>Generate Ulang'; }
+  }
+}
+
+function _cmaFmtRp(n) {
+  if (!n) return '-';
+  return 'Rp ' + Number(n).toLocaleString('id-ID');
+}
+
+function renderCmaResult(data) {
+  const el = document.getElementById('cma-result');
+  if (!el || !data) return;
+
+  const s  = data.subyek;
+  const st = data.statistik;
+  const rk = data.rekomendasi;
+  const jml = data.jumlah_pembanding;
+
+  const statRow = (label, st) => {
+    if (!st) return '';
+    return `
+      <tr>
+        <td style="padding:8px 10px;font-size:12px;color:rgba(255,255,255,0.6)">${label}</td>
+        <td style="padding:8px 10px;font-size:12px;font-weight:600;color:#fff;text-align:right">${st.format?.mean || '-'}</td>
+        <td style="padding:8px 10px;font-size:12px;font-weight:600;color:#a78bfa;text-align:right">${st.format?.median || '-'}</td>
+        <td style="padding:8px 10px;font-size:12px;color:rgba(255,255,255,0.5);text-align:right">${st.format?.min || '-'}</td>
+        <td style="padding:8px 10px;font-size:12px;color:rgba(255,255,255,0.5);text-align:right">${st.format?.max || '-'}</td>
+      </tr>`;
+  };
+
+  const _sumberColor = { CRM: '#a78bfa', Rumah123: '#f97316', OLX: '#22c55e', Lamudi: '#06b6d4', PinHome: '#ec4899', '99.co': '#eab308' };
+  const tableRows = (data.pembanding || []).map((p, i) => {
+    const sc = _sumberColor[p.sumber] || '#94a3b8';
+    const sumberChip = `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${sc}22;color:${sc};font-size:9px;font-weight:700;margin-top:2px">${escapeHtml(p.sumber)}</span>`;
+    const jarakBadge = p.jarak_km !== null ? `<span style="font-size:9px;color:#60a5fa;margin-left:4px">${p.jarak_km} km</span>` : '';
+    return `
+    <tr style="border-bottom:1px solid rgba(255,255,255,0.05)">
+      <td style="padding:8px 10px;font-size:11px;font-weight:600;color:rgba(255,255,255,0.8)">${i + 1}</td>
+      <td style="padding:8px 10px;font-size:11px;color:rgba(255,255,255,0.7);max-width:140px;overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(p.judul)}">
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.judul)}</div>
+        <div>${sumberChip}</div>
+      </td>
+      <td style="padding:8px 10px;font-size:11px;color:rgba(255,255,255,0.5)">
+        <div>${escapeHtml(p.kecamatan)}${!p.sama_kecamatan ? ' <span style="color:#f97316;font-size:9px">(kota)</span>' : ''}</div>
+        <div>${jarakBadge}</div>
+      </td>
+      <td style="padding:8px 10px;font-size:11px;text-align:right;color:rgba(255,255,255,0.5)">${p.luas_tanah || '-'}</td>
+      <td style="padding:8px 10px;font-size:11px;text-align:right;color:rgba(255,255,255,0.5)">${p.luas_bangunan || '-'}</td>
+      <td style="padding:8px 10px;font-size:11px;text-align:right;font-weight:600;color:#D4A853">${escapeHtml(p.harga_format || '-')}</td>
+      <td style="padding:8px 10px;font-size:11px;text-align:right;color:rgba(255,255,255,0.5)">${p.hpm_tanah_format || '-'}</td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <!-- Alert jika sedikit pembanding -->
+    ${jml < 2 ? `<div style="background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.3);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:12px;color:#fb923c">
+      <i class="fa-solid fa-triangle-exclamation" style="margin-right:6px"></i>Hanya ditemukan <strong>${jml}</strong> pembanding. Untuk CMA LSP yang valid, minimal diperlukan 2 data pembanding.
+    </div>` : ''}
+
+    <!-- Info Subyek -->
+    <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.2);border-radius:12px;padding:14px;margin-bottom:12px">
+      <div style="font-size:10px;color:#a78bfa;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Properti Subyek</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px">
+        <div><span style="color:rgba(255,255,255,0.4)">Tipe:</span> <span style="font-weight:600;color:#fff">${escapeHtml(s.tipe_properti || '-')}</span></div>
+        <div><span style="color:rgba(255,255,255,0.4)">Status:</span> <span style="font-weight:600;color:#fff">${escapeHtml(s.status_transaksi || '-')}</span></div>
+        <div><span style="color:rgba(255,255,255,0.4)">Kecamatan:</span> <span style="font-weight:600;color:#fff">${escapeHtml(s.kecamatan || '-')}</span></div>
+        <div><span style="color:rgba(255,255,255,0.4)">Kota:</span> <span style="font-weight:600;color:#fff">${escapeHtml(s.kota || '-')}</span></div>
+        ${s.luas_tanah    ? `<div><span style="color:rgba(255,255,255,0.4)">LT:</span> <span style="font-weight:600;color:#fff">${s.luas_tanah} m²</span></div>` : ''}
+        ${s.luas_bangunan ? `<div><span style="color:rgba(255,255,255,0.4)">LB:</span> <span style="font-weight:600;color:#fff">${s.luas_bangunan} m²</span></div>` : ''}
+        ${s.harga         ? `<div><span style="color:rgba(255,255,255,0.4)">Harga:</span> <span style="font-weight:600;color:#D4A853">${s.harga_format || _cmaFmtRp(s.harga)}</span></div>` : ''}
+        ${s.sertifikat    ? `<div><span style="color:rgba(255,255,255,0.4)">Sertifikat:</span> <span style="font-weight:600;color:#fff">${escapeHtml(s.sertifikat)}</span></div>` : ''}
+      </div>
+    </div>
+
+    <!-- Statistik -->
+    <div class="card" style="margin-bottom:12px;padding:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:.06em">Statistik Harga (${jml} pembanding)</div>
+        ${data.has_coords ? `<span style="font-size:10px;color:#60a5fa;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.2);border-radius:20px;padding:2px 8px"><i class="fa-solid fa-location-dot" style="margin-right:4px"></i>Radius ${data.radius_km} km</span>` : `<span style="font-size:10px;color:rgba(255,255,255,0.3)">By kecamatan</span>`}
+      </div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:380px">
+          <thead><tr style="border-bottom:1px solid rgba(255,255,255,0.1)">
+            <th style="padding:6px 10px;text-align:left;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">Indikator</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">Rata-rata</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:#a78bfa;font-weight:600">Median ★</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">Min</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">Max</th>
+          </tr></thead>
+          <tbody>
+            ${statRow('Harga Properti', st.harga)}
+            ${statRow('Harga/m² Tanah', st.hpm_tanah)}
+            ${statRow('Harga/m² Bgn', st.hpm_bgn)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Rekomendasi -->
+    ${rk?.harga_min ? `
+    <div style="background:linear-gradient(135deg,rgba(74,222,128,0.1),rgba(34,197,94,0.05));border:1px solid rgba(74,222,128,0.25);border-radius:12px;padding:16px;margin-bottom:12px">
+      <div style="font-size:10px;color:#4ade80;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Rekomendasi Harga</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:12px;color:rgba(255,255,255,0.6)">Kisaran Harga (median ±10%)</span>
+        <span style="font-size:15px;font-weight:700;color:#4ade80">${escapeHtml(rk.harga_min_format)} — ${escapeHtml(rk.harga_max_format)}</span>
+      </div>
+      ${rk.per_m2_min ? `
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:12px;color:rgba(255,255,255,0.6)">Kisaran HPM × LT Subyek</span>
+        <span style="font-size:14px;font-weight:600;color:#a78bfa">${escapeHtml(rk.per_m2_min_format)} — ${escapeHtml(rk.per_m2_max_format)}</span>
+      </div>` : ''}
+      <p style="margin:10px 0 0;font-size:10px;color:rgba(255,255,255,0.3)">${escapeHtml(rk.catatan || '')}</p>
+    </div>` : ''}
+
+    <!-- Tabel Pembanding -->
+    <div class="card" style="margin-bottom:12px;padding:14px">
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Data Pembanding (${jml} listing)</div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:520px">
+          <thead><tr style="border-bottom:1px solid rgba(255,255,255,0.1)">
+            <th style="padding:6px 10px;text-align:left;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">#</th>
+            <th style="padding:6px 10px;text-align:left;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">Properti</th>
+            <th style="padding:6px 10px;text-align:left;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">Area</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">LT</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">LB</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">Harga</th>
+            <th style="padding:6px 10px;text-align:right;font-size:10px;color:rgba(255,255,255,0.4);font-weight:600">HPM/m²</th>
+          </tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Download PDF -->
+    <button onclick="downloadCmaPdf()"
+      style="width:100%;padding:12px;border-radius:10px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:6px">
+      <i class="fa-solid fa-file-pdf" style="margin-right:8px"></i>Download PDF CMA
+    </button>
+  `;
+
+  el.style.display = 'block';
+}
+
+async function downloadCmaPdf() {
+  const data = _cmaLastData;
+  if (!data) return;
+
+  const u    = STATE.user || {};
+  const s    = data.subyek;
+  const st   = data.statistik;
+  const rk   = data.rekomendasi;
+  const jml  = data.jumlah_pembanding;
+  const tgl  = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  const tblRows = (data.pembanding || []).map((p, i) => `
+    <tr style="background:${i % 2 === 0 ? '#f9fafb' : '#fff'}">
+      <td style="padding:8px;font-size:11px;text-align:center;border:1px solid #e5e7eb">${i + 1}</td>
+      <td style="padding:8px;font-size:11px;border:1px solid #e5e7eb;max-width:180px">${p.judul}${!p.sama_kecamatan ? ' <span style="color:#f97316;font-size:9px">(kota)</span>' : ''}</td>
+      <td style="padding:8px;font-size:11px;border:1px solid #e5e7eb">${p.kecamatan}${p.jarak_km !== null ? `<br><span style="color:#2563eb;font-size:9px">${p.jarak_km} km</span>` : ''}</td>
+      <td style="padding:8px;font-size:11px;border:1px solid #e5e7eb;color:${p.sumber==='CRM'?'#7c3aed':'#059669'};font-weight:600">${p.sumber}</td>
+      <td style="padding:8px;font-size:11px;text-align:right;border:1px solid #e5e7eb">${p.luas_tanah || '-'}</td>
+      <td style="padding:8px;font-size:11px;text-align:right;border:1px solid #e5e7eb">${p.luas_bangunan || '-'}</td>
+      <td style="padding:8px;font-size:11px;text-align:right;font-weight:700;border:1px solid #e5e7eb">${p.harga_format || '-'}</td>
+      <td style="padding:8px;font-size:11px;text-align:right;border:1px solid #e5e7eb">${p.hpm_tanah_format || '-'}</td>
+    </tr>`).join('');
+
+  const statBox = (label, st) => {
+    if (!st) return '';
+    return `<tr>
+      <td style="padding:7px 10px;font-size:12px;color:#374151;border:1px solid #e5e7eb">${label}</td>
+      <td style="padding:7px 10px;font-size:12px;font-weight:700;text-align:right;border:1px solid #e5e7eb">${st.format?.mean || '-'}</td>
+      <td style="padding:7px 10px;font-size:12px;font-weight:700;color:#7c3aed;text-align:right;border:1px solid #e5e7eb">${st.format?.median || '-'}</td>
+      <td style="padding:7px 10px;font-size:12px;text-align:right;color:#6b7280;border:1px solid #e5e7eb">${st.format?.min || '-'}</td>
+      <td style="padding:7px 10px;font-size:12px;text-align:right;color:#6b7280;border:1px solid #e5e7eb">${st.format?.max || '-'}</td>
+    </tr>`;
+  };
+
+  const printHtml = `
+  <div id="cma-print-card" style="width:700px;background:#fff;padding:24px 28px;font-family:'DM Sans',Arial,sans-serif;color:#111;box-sizing:border-box">
+
+    <!-- Header -->
+    <div style="background:#0D1526;border-radius:12px;padding:20px 24px;margin-bottom:20px;display:flex;align-items:flex-start;justify-content:space-between">
+      <div>
+        <p style="font-size:9px;color:#a78bfa;letter-spacing:.1em;font-weight:700;margin:0 0 4px;text-transform:uppercase">Laporan CMA — Comparative Market Analysis</p>
+        <p style="font-size:20px;font-weight:700;color:#fff;margin:0 0 4px">Analisis Kondisi Pasar ${s.status_transaksi === 'Sewa' ? 'Sewa' : 'Jual Beli'}</p>
+        <p style="font-size:12px;color:rgba(255,255,255,0.4);margin:0">${s.tipe_properti} · ${s.kecamatan}${s.kota ? ', ' + s.kota : ''}</p>
+      </div>
+      <div style="text-align:right;flex-shrink:0;margin-left:20px">
+        <p style="font-size:16px;font-weight:700;color:#D4A853;margin:0">Mansion Realty</p>
+        <p style="font-size:9px;color:rgba(255,255,255,0.4);margin:4px 0 0">${tgl}</p>
+      </div>
+    </div>
+
+    <!-- Properti Subyek -->
+    <div style="background:#eef1ff;border-left:4px solid #7c3aed;border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:16px">
+      <p style="font-size:9px;color:#7c3aed;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px">Properti Subyek</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div><p style="font-size:9px;color:#6b7280;margin:0 0 2px">Tipe</p><p style="font-size:13px;font-weight:700;color:#111;margin:0">${s.tipe_properti || '-'}</p></div>
+        <div><p style="font-size:9px;color:#6b7280;margin:0 0 2px">Status</p><p style="font-size:13px;font-weight:700;color:#111;margin:0">${s.status_transaksi || '-'}</p></div>
+        <div><p style="font-size:9px;color:#6b7280;margin:0 0 2px">Kecamatan</p><p style="font-size:13px;font-weight:700;color:#111;margin:0">${s.kecamatan || '-'}</p></div>
+        ${s.luas_tanah    ? `<div><p style="font-size:9px;color:#6b7280;margin:0 0 2px">Luas Tanah</p><p style="font-size:13px;font-weight:700;color:#111;margin:0">${s.luas_tanah} m²</p></div>` : ''}
+        ${s.luas_bangunan ? `<div><p style="font-size:9px;color:#6b7280;margin:0 0 2px">Luas Bgn</p><p style="font-size:13px;font-weight:700;color:#111;margin:0">${s.luas_bangunan} m²</p></div>` : ''}
+        ${s.harga         ? `<div><p style="font-size:9px;color:#6b7280;margin:0 0 2px">Harga Subyek</p><p style="font-size:13px;font-weight:700;color:#7c3aed;margin:0">${s.harga_format || _cmaFmtRp(s.harga)}</p></div>` : ''}
+        ${s.sertifikat    ? `<div><p style="font-size:9px;color:#6b7280;margin:0 0 2px">Sertifikat</p><p style="font-size:13px;font-weight:700;color:#111;margin:0">${s.sertifikat}</p></div>` : ''}
+      </div>
+    </div>
+
+    <!-- Statistik Pasar -->
+    <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px">Statistik Pasar (${jml} Pembanding)</p>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+      <thead><tr style="background:#f3f4f6">
+        <th style="padding:8px 10px;text-align:left;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Indikator</th>
+        <th style="padding:8px 10px;text-align:right;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Rata-rata</th>
+        <th style="padding:8px 10px;text-align:right;font-size:10px;color:#7c3aed;border:1px solid #e5e7eb">Median ★</th>
+        <th style="padding:8px 10px;text-align:right;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Min</th>
+        <th style="padding:8px 10px;text-align:right;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Max</th>
+      </tr></thead>
+      <tbody>
+        ${statBox('Harga Properti', st.harga)}
+        ${statBox('Harga/m² Tanah', st.hpm_tanah)}
+        ${statBox('Harga/m² Bangunan', st.hpm_bgn)}
+      </tbody>
+    </table>
+
+    <!-- Rekomendasi Harga -->
+    ${rk?.harga_min ? `
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <p style="font-size:9px;color:#166534;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px">Rekomendasi Kisaran Harga (Median ±10%)</p>
+        <p style="font-size:9px;color:#6b7280;margin:0">${rk.catatan || ''}</p>
+      </div>
+      <div style="text-align:right">
+        <p style="font-size:18px;font-weight:800;color:#15803d;margin:0">${rk.harga_min_format}</p>
+        <p style="font-size:14px;color:#15803d;font-weight:600;margin:4px 0 0">s/d ${rk.harga_max_format}</p>
+        ${rk.per_m2_min ? `<p style="font-size:11px;color:#7c3aed;margin:6px 0 0">HPM: ${rk.per_m2_min_format} — ${rk.per_m2_max_format}</p>` : ''}
+      </div>
+    </div>` : ''}
+
+    <!-- Tabel Pembanding -->
+    <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px">Data Pembanding</p>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:20px">
+      <thead><tr style="background:#f3f4f6">
+        <th style="padding:7px 8px;text-align:center;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">#</th>
+        <th style="padding:7px 8px;text-align:left;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Properti</th>
+        <th style="padding:7px 8px;text-align:left;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Area</th>
+        <th style="padding:7px 8px;text-align:left;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Sumber</th>
+        <th style="padding:7px 8px;text-align:right;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">LT(m²)</th>
+        <th style="padding:7px 8px;text-align:right;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">LB(m²)</th>
+        <th style="padding:7px 8px;text-align:right;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Harga</th>
+        <th style="padding:7px 8px;text-align:right;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">HPM/m²</th>
+      </tr></thead>
+      <tbody>${tblRows}</tbody>
+    </table>
+
+    <!-- Info Agen -->
+    <div style="background:#faf7ee;border-left:4px solid #D4A853;border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:16px">
+      <p style="font-size:9px;color:#9a7a20;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px">Dibuat oleh</p>
+      ${u.nama        ? `<p style="font-size:14px;font-weight:700;color:#1a1a2e;margin:0 0 2px">${u.nama}</p>` : ''}
+      ${u.no_wa_biz || u.no_wa ? `<p style="font-size:12px;color:#555;margin:0 0 2px">WA: ${u.no_wa_biz || u.no_wa}</p>` : ''}
+      ${u.nama_kantor  ? `<p style="font-size:12px;color:#555;margin:0 0 2px">${u.nama_kantor}</p>` : ''}
+      ${u.nomer_lsp    ? `<p style="font-size:11px;color:#9a7a20;margin:0">No. LSP: ${u.nomer_lsp}</p>` : ''}
+    </div>
+
+    <!-- Footer -->
+    <div style="border-top:1px solid #e5e7eb;padding-top:10px;display:flex;justify-content:space-between;align-items:center">
+      <p style="font-size:9px;color:#9ca3af;margin:0">Data bersumber dari database listing internal. Harga bersifat indikatif sesuai kondisi pasar pada tanggal laporan.</p>
+      <p style="font-size:10px;color:#D4A853;font-weight:700;margin:0;flex-shrink:0;margin-left:16px">Mansion Realty &copy; ${new Date().getFullYear()}</p>
+    </div>
+  </div>`;
+
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'position:fixed;top:-9999px;left:-9999px;z-index:-1;';
+  wrapper.innerHTML = printHtml;
+  document.body.appendChild(wrapper);
+
+  try {
+    const canvas = await html2canvas(wrapper.firstElementChild, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+    const { jsPDF } = window.jspdf;
+    const pdf   = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const scale = Math.min(pageW / canvas.width, pageH / canvas.height);
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, canvas.width * scale, canvas.height * scale);
+    const lokasi  = (s.kecamatan || 'CMA').replace(/\s+/g, '_');
+    const _now    = new Date();
+    const _dd     = String(_now.getDate()).padStart(2, '0');
+    const _mm     = String(_now.getMonth() + 1).padStart(2, '0');
+    const _yy     = String(_now.getFullYear()).slice(-2);
+    pdf.save(`CMA_${s.tipe_properti || 'Properti'}_${lokasi}_${_dd}${_mm}${_yy}.pdf`);
+    showToast('PDF CMA berhasil diunduh!', 'success');
+  } catch (e) {
+    showToast('Gagal membuat PDF: ' + e.message, 'error');
+  } finally {
+    document.body.removeChild(wrapper);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// MARKET COMPS — Data Pasar Manual dari Portal Properti
+// ═══════════════════════════════════════════════════════════
+
+function openMarketComps() {
+  closeModal('modal-cma');
+  setTimeout(() => {
+    openModal('modal-market-comps');
+    _loadMarketComps();
+  }, 200);
+}
+
+async function _loadMarketComps() {
+  const listEl = document.getElementById('mc-list');
+  const cntEl  = document.getElementById('mc-count');
+  if (!listEl) return;
+  listEl.innerHTML = '<div style="text-align:center;padding:20px;font-size:12px;color:rgba(255,255,255,0.3)">Memuat…</div>';
+  try {
+    const res = await API.get('/market-comps');
+    const data = res.data || [];
+    if (cntEl) cntEl.textContent = `(${data.length})`;
+    if (!data.length) {
+      listEl.innerHTML = '<div style="text-align:center;padding:20px;font-size:12px;color:rgba(255,255,255,0.3)">Belum ada data. Tambahkan dari portal di atas.</div>';
+      return;
+    }
+    const _scColor = { CRM:'#a78bfa', Rumah123:'#f97316', OLX:'#22c55e', Lamudi:'#06b6d4', PinHome:'#ec4899', '99.co':'#eab308' };
+    listEl.innerHTML = data.map(d => {
+      const sc = _scColor[d.sumber] || '#94a3b8';
+      return `
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px;display:flex;align-items:flex-start;gap:10px">
+        <span style="flex-shrink:0;padding:3px 8px;border-radius:5px;background:${sc}22;color:${sc};font-size:10px;font-weight:700;margin-top:2px">${escapeHtml(d.sumber)}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.judul || d.tipe_properti + ' ' + d.kecamatan)}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px">${escapeHtml(d.kecamatan)}${d.kota ? ', ' + escapeHtml(d.kota) : ''} · ${escapeHtml(d.tipe_properti)} ${escapeHtml(d.status_transaksi)}</div>
+          <div style="font-size:12px;color:#D4A853;font-weight:600;margin-top:4px">${escapeHtml(d.harga_format)}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:2px">${d.luas_tanah ? 'LT '+d.luas_tanah+'m²' : ''}${d.luas_bangunan ? ' · LB '+d.luas_bangunan+'m²' : ''}${d.tanggal_input ? ' · '+escapeHtml(d.tanggal_input) : ''}</div>
+        </div>
+        <button onclick="_deleteMC('${escapeHtml(d.id)}')" style="flex-shrink:0;width:28px;height:28px;border-radius:6px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.2);color:#f87171;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    if (listEl) listEl.innerHTML = '<div style="text-align:center;padding:20px;font-size:12px;color:#f87171">Gagal memuat data.</div>';
+  }
+}
+
+async function saveMarketComp() {
+  const btn = document.getElementById('mc-save-btn');
+  const harga    = document.getElementById('mc-harga')?.value?.trim();
+  const kecamatan = document.getElementById('mc-kecamatan')?.value?.trim();
+  const tipe     = document.getElementById('mc-tipe')?.value;
+  const status   = document.getElementById('mc-status')?.value;
+
+  if (!harga || !kecamatan || !tipe || !status) {
+    showToast('Harga, kecamatan, tipe, dan status wajib diisi', 'error');
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+  try {
+    await API.post('/market-comps', {
+      sumber:           document.getElementById('mc-sumber')?.value,
+      tipe_properti:    tipe,
+      status_transaksi: status,
+      harga:            Number(harga),
+      luas_tanah:       document.getElementById('mc-lt')?.value    || null,
+      luas_bangunan:    document.getElementById('mc-lb')?.value    || null,
+      kamar_tidur:      document.getElementById('mc-kt')?.value    || null,
+      kamar_mandi:      document.getElementById('mc-km')?.value    || null,
+      kecamatan,
+      kota:             document.getElementById('mc-kota')?.value?.trim()    || '',
+      judul:            document.getElementById('mc-judul')?.value?.trim()   || '',
+      koordinat_lat:    document.getElementById('mc-lat')?.value             || null,
+      koordinat_lng:    document.getElementById('mc-lng')?.value             || null,
+      url_sumber:       document.getElementById('mc-url')?.value?.trim()     || '',
+      catatan:          document.getElementById('mc-catatan')?.value?.trim() || '',
+    });
+    showToast('Data pasar disimpan!', 'success');
+    // Reset form
+    ['mc-harga','mc-lt','mc-lb','mc-kt','mc-km','mc-kecamatan','mc-kota','mc-judul','mc-lat','mc-lng','mc-url','mc-catatan']
+      .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    _loadMarketComps();
+  } catch (err) {
+    showToast('Gagal simpan: ' + (err.message || 'Error'), 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+  }
+}
+
+async function _deleteMC(id) {
+  if (!confirm('Hapus data ini?')) return;
+  try {
+    const r = await fetch('/api/v1/market-comps/' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + STATE.token },
+    });
+    const json = await r.json();
+    if (json.success) { showToast('Data dihapus', 'success'); _loadMarketComps(); }
+    else showToast(json.message || 'Gagal hapus', 'error');
+  } catch (err) {
+    showToast('Gagal hapus: ' + err.message, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// PERJANJIAN JASA PEMASARAN + LEMBAR INSPEKSI (LSP Dok 1)
+// ═══════════════════════════════════════════════════════════
+
+let _perjListingId   = null;
+let _perjListingData = null;
+
+function switchPerjTab(tab) {
+  document.getElementById('perj-tab-1').style.display = tab === 1 ? 'block' : 'none';
+  document.getElementById('perj-tab-2').style.display = tab === 2 ? 'block' : 'none';
+  const btn1 = document.getElementById('perj-tab-btn-1');
+  const btn2 = document.getElementById('perj-tab-btn-2');
+  if (btn1) {
+    btn1.style.background = tab === 1 ? 'rgba(74,222,128,0.12)' : '#131F38';
+    btn1.style.border      = tab === 1 ? '1px solid rgba(74,222,128,0.3)' : '1px solid rgba(255,255,255,0.1)';
+    btn1.style.color       = tab === 1 ? '#4ade80' : 'rgba(255,255,255,0.4)';
+  }
+  if (btn2) {
+    btn2.style.background = tab === 2 ? 'rgba(74,222,128,0.12)' : '#131F38';
+    btn2.style.border      = tab === 2 ? '1px solid rgba(74,222,128,0.3)' : '1px solid rgba(255,255,255,0.1)';
+    btn2.style.color       = tab === 2 ? '#4ade80' : 'rgba(255,255,255,0.4)';
+  }
+}
+
+function openPerjanjianModal(listingId) {
+  _perjListingId   = listingId || null;
+  _perjListingData = null;
+
+  const label = document.getElementById('perj-listing-label');
+  const success = document.getElementById('perj-success');
+  if (success) success.style.display = 'none';
+
+  if (listingId) {
+    const listing = _allListings.find(l => l.ID === listingId);
+    _perjListingData = listing || null;
+    if (label) label.textContent = listing ? (listing.Judul || listing.Kode_Listing || '') : listingId;
+
+    // Pre-fill from listing data
+    if (listing) {
+      const namaEl = document.getElementById('perj-nama-pemilik');
+      const hargaEl = document.getElementById('perj-harga-listing');
+      if (namaEl && listing.Nama_Pemilik) namaEl.value = listing.Nama_Pemilik;
+    }
+  } else {
+    if (label) label.textContent = 'Tanpa listing terkait';
+  }
+
+  // Set default tanggal mulai = hari ini, berakhir = 3 bulan
+  const today = new Date();
+  const tglMulai = today.toISOString().split('T')[0];
+  const tglAkhir = new Date(today.setMonth(today.getMonth() + 3)).toISOString().split('T')[0];
+  const mulaiEl = document.getElementById('perj-tgl-mulai');
+  const akhirEl = document.getElementById('perj-tgl-akhir');
+  if (mulaiEl && !mulaiEl.value) mulaiEl.value = tglMulai;
+  if (akhirEl && !akhirEl.value) akhirEl.value = tglAkhir;
+
+  switchPerjTab(1);
+  closeModal('modal-listing-detail');
+  setTimeout(() => openModal('modal-perjanjian'), 200);
+}
+
+function _getPerjData() {
+  const listing = _perjListingData;
+  return {
+    listing_id:     _perjListingId || '',
+    jenis:          document.getElementById('perj-jenis')?.value           || 'Eksklusif',
+    tanggal_mulai:  document.getElementById('perj-tgl-mulai')?.value       || '',
+    tanggal_berakhir: document.getElementById('perj-tgl-akhir')?.value     || '',
+    komisi_persen:  document.getElementById('perj-komisi')?.value          || '',
+    nama_pemilik:   document.getElementById('perj-nama-pemilik')?.value    || listing?.Nama_Pemilik || '',
+    no_wa_pemilik:  document.getElementById('perj-wa-pemilik')?.value      || '',
+    alamat_properti: listing ? [listing.Alamat, listing.Kecamatan, listing.Kota].filter(Boolean).join(', ') : '',
+    harga_listing:   listing?.Harga || '',
+    kondisi_atap:    document.getElementById('perj-kondisi-atap')?.value    || 'Tidak_Dicek',
+    kondisi_dinding: document.getElementById('perj-kondisi-dinding')?.value || 'Tidak_Dicek',
+    kondisi_lantai:  document.getElementById('perj-kondisi-lantai')?.value  || 'Tidak_Dicek',
+    kondisi_listrik: document.getElementById('perj-kondisi-listrik')?.value || 'Tidak_Dicek',
+    kondisi_air:     document.getElementById('perj-kondisi-air')?.value     || 'Tidak_Dicek',
+    sertifikat_ada:  document.getElementById('perj-sertifikat')?.value      || 'FALSE',
+    imb_pbg_ada:     document.getElementById('perj-imb')?.value             || 'FALSE',
+    catatan_inspeksi: document.getElementById('perj-catatan-inspeksi')?.value || '',
+    catatan:         document.getElementById('perj-catatan')?.value         || '',
+    foto_urls: [
+      document.getElementById('perj-foto-1')?.value || '',
+      document.getElementById('perj-foto-2')?.value || '',
+      document.getElementById('perj-foto-3')?.value || '',
+      document.getElementById('perj-foto-4')?.value || '',
+    ].filter(Boolean),
+  };
+}
+
+// ── Generate HTML for Perjanjian PDF ─────────────────────────
+function _buildPerjanjianHtml(d, agen) {
+  const tgl = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtTgl = (s) => s ? new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
+  const listing = _perjListingData;
+  const tipeProperti = listing?.Tipe_Properti || 'Properti';
+  const hargaFmt = listing?.Harga_Format || (d.harga_listing ? 'Rp ' + Number(d.harga_listing).toLocaleString('id-ID') : '-');
+
+  return `
+  <div id="perj-print-card" style="width:680px;background:#fff;padding:28px 32px;font-family:'DM Sans',Arial,sans-serif;color:#111;box-sizing:border-box;line-height:1.6">
+
+    <div style="background:#0D1526;border-radius:12px;padding:20px 24px;margin-bottom:24px;display:flex;align-items:flex-start;justify-content:space-between">
+      <div>
+        <p style="font-size:9px;color:#4ade80;letter-spacing:.1em;font-weight:700;margin:0 0 4px;text-transform:uppercase">Dokumen LSP Broker Properti Indonesia — Dokumen 1</p>
+        <p style="font-size:20px;font-weight:800;color:#fff;margin:0 0 2px">PERJANJIAN JASA PEMASARAN PROPERTI</p>
+        <p style="font-size:12px;color:rgba(255,255,255,0.4);margin:0">Jenis: ${d.jenis}</p>
+      </div>
+      <div style="text-align:right">
+        <p style="font-size:16px;font-weight:700;color:#D4A853;margin:0">Mansion Realty</p>
+        <p style="font-size:9px;color:rgba(255,255,255,0.4);margin:4px 0 0">${tgl}</p>
+      </div>
+    </div>
+
+    <p style="font-size:12px;color:#374151;margin:0 0 20px">Pada hari ini, ${tgl}, telah disepakati Perjanjian Jasa Pemasaran Properti antara pihak-pihak berikut:</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+      <div style="background:#fef9ee;border:1px solid #fde68a;border-radius:10px;padding:16px">
+        <p style="font-size:9px;color:#92400e;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px">Pihak I — Pemilik Properti</p>
+        <p style="font-size:16px;font-weight:700;color:#1a1a2e;margin:0 0 4px">${d.nama_pemilik || '-'}</p>
+        <p style="font-size:12px;color:#555;margin:0">${d.no_wa_pemilik ? 'WA: ' + d.no_wa_pemilik : ''}</p>
+      </div>
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:16px">
+        <p style="font-size:9px;color:#1e40af;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px">Pihak II — Agen Pemasaran</p>
+        <p style="font-size:16px;font-weight:700;color:#1a1a2e;margin:0 0 4px">${agen.nama || '-'}</p>
+        <p style="font-size:12px;color:#555;margin:0 0 2px">${agen.nama_kantor || 'Mansion Realty'}</p>
+        <p style="font-size:11px;color:#555;margin:0">${agen.no_wa_biz || agen.no_wa || ''}</p>
+        ${agen.nomer_lsp ? `<p style="font-size:10px;color:#1e40af;margin:4px 0 0">LSP No: ${agen.nomer_lsp}</p>` : ''}
+      </div>
+    </div>
+
+    <div style="background:#f9fafb;border-radius:10px;padding:16px;margin-bottom:20px">
+      <p style="font-size:9px;color:#6b7280;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px">Objek Perjanjian</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div><span style="color:#9ca3af">Tipe Properti:</span> <strong>${tipeProperti}</strong></div>
+        <div><span style="color:#9ca3af">Harga Listing:</span> <strong style="color:#059669">${hargaFmt}</strong></div>
+        <div style="grid-column:1/-1"><span style="color:#9ca3af">Alamat:</span> <strong>${d.alamat_properti || '-'}</strong></div>
+        <div><span style="color:#9ca3af">Masa Berlaku:</span> <strong>${fmtTgl(d.tanggal_mulai)} s/d ${fmtTgl(d.tanggal_berakhir)}</strong></div>
+        <div><span style="color:#9ca3af">Jenis Pemasaran:</span> <strong>${d.jenis}</strong></div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:20px">
+      <p style="font-size:14px;font-weight:700;color:#111;margin:0 0 12px;border-bottom:2px solid #e5e7eb;padding-bottom:8px">Pasal-Pasal Perjanjian</p>
+
+      <p style="font-size:12px;font-weight:700;color:#374151;margin:0 0 4px">Pasal 1 — Lingkup Jasa</p>
+      <p style="font-size:12px;color:#555;margin:0 0 12px">Pihak II selaku agen properti berjanji untuk memasarkan properti milik Pihak I secara profesional melalui berbagai media pemasaran termasuk namun tidak terbatas pada portal properti online, media sosial, dan jaringan agen.</p>
+
+      <p style="font-size:12px;font-weight:700;color:#374151;margin:0 0 4px">Pasal 2 — Masa Berlaku</p>
+      <p style="font-size:12px;color:#555;margin:0 0 12px">Perjanjian ini berlaku selama periode <strong>${fmtTgl(d.tanggal_mulai)} s/d ${fmtTgl(d.tanggal_berakhir)}</strong> dan dapat diperpanjang atas kesepakatan tertulis kedua belah pihak.${d.jenis === 'Eksklusif' ? ' Selama masa eksklusif, Pihak I tidak diperkenankan menunjuk agen lain.' : ''}</p>
+
+      <p style="font-size:12px;font-weight:700;color:#374151;margin:0 0 4px">Pasal 3 — Komisi</p>
+      <p style="font-size:12px;color:#555;margin:0 0 12px">Pihak I setuju membayar komisi sebesar <strong>${d.komisi_persen || '—'}%</strong> dari harga transaksi yang disepakati kepada Pihak II, dibayarkan pada saat penandatanganan akta atau perjanjian sewa.</p>
+
+      <p style="font-size:12px;font-weight:700;color:#374151;margin:0 0 4px">Pasal 4 — Kewajiban Pihak I</p>
+      <p style="font-size:12px;color:#555;margin:0 0 12px">Pihak I wajib memberikan informasi yang benar dan akurat mengenai properti, mengizinkan pihak II membawa calon pembeli/penyewa untuk survei, dan segera menginformasikan jika ada perubahan status properti.</p>
+
+      <p style="font-size:12px;font-weight:700;color:#374151;margin:0 0 4px">Pasal 5 — Kewajiban Pihak II</p>
+      <p style="font-size:12px;color:#555;margin:0 0 12px">Pihak II wajib memasarkan properti secara aktif dan profesional, melaporkan perkembangan pemasaran secara berkala kepada Pihak I, dan menjaga kerahasiaan informasi sensitif properti.</p>
+
+      ${d.catatan ? `<p style="font-size:12px;font-weight:700;color:#374151;margin:0 0 4px">Pasal 6 — Ketentuan Khusus</p><p style="font-size:12px;color:#555;margin:0 0 12px">${d.catatan}</p>` : ''}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:30px;padding-top:20px;border-top:1px solid #e5e7eb">
+      <div style="text-align:center">
+        <p style="font-size:11px;color:#6b7280;margin:0 0 60px">Pihak I — Pemilik</p>
+        <div style="border-top:1px solid #374151;padding-top:8px">
+          <p style="font-size:12px;font-weight:700;color:#111;margin:0">${d.nama_pemilik || '...........................'}</p>
+        </div>
+      </div>
+      <div style="text-align:center">
+        <p style="font-size:11px;color:#6b7280;margin:0 0 60px">Pihak II — Agen</p>
+        <div style="border-top:1px solid #374151;padding-top:8px">
+          <p style="font-size:12px;font-weight:700;color:#111;margin:0">${agen.nama || '...........................'}</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid #e5e7eb;margin-top:20px;padding-top:10px;display:flex;justify-content:space-between;align-items:center">
+      <p style="font-size:9px;color:#9ca3af;margin:0">Dokumen ini dibuat secara digital melalui CRM Mansion Realty. Sah secara hukum setelah ditandatangani kedua pihak.</p>
+      <p style="font-size:10px;color:#D4A853;font-weight:700;margin:0">Mansion Realty &copy; ${new Date().getFullYear()}</p>
+    </div>
+  </div>`;
+}
+
+// ── Generate HTML for Inspeksi PDF ───────────────────────────
+function _buildInspeksiHtml(d, agen) {
+  const tgl = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const listing = _perjListingData;
+
+  const kondisiColor = (k) => k === 'Baik' ? '#16a34a' : k === 'Cukup' ? '#d97706' : k === 'Kurang' ? '#dc2626' : '#6b7280';
+  const kondisiBg = (k) => k === 'Baik' ? '#f0fdf4' : k === 'Cukup' ? '#fffbeb' : k === 'Kurang' ? '#fef2f2' : '#f9fafb';
+
+  const kondisiRow = (label, val) => `
+    <tr>
+      <td style="padding:8px 12px;font-size:12px;color:#374151;border:1px solid #e5e7eb">${label}</td>
+      <td style="padding:8px 12px;font-size:12px;font-weight:700;text-align:center;border:1px solid #e5e7eb;background:${kondisiBg(val)};color:${kondisiColor(val)}">${val === 'Tidak_Dicek' ? 'Tidak Dicek' : val}</td>
+      <td style="padding:8px 12px;font-size:12px;border:1px solid #e5e7eb;color:#9ca3af;font-style:italic">—</td>
+    </tr>`;
+
+  const fotoGrid = d.foto_urls.length > 0 ? `
+    <div style="margin-bottom:20px">
+      <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px">Dokumentasi Foto Inspeksi</p>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+        ${d.foto_urls.slice(0, 4).map((url, i) => `
+        <div style="border-radius:8px;overflow:hidden;border:1px solid #e5e7eb">
+          <img src="${url}" style="width:100%;height:160px;object-fit:cover;display:block" crossorigin="anonymous"/>
+          <p style="font-size:9px;color:#9ca3af;text-align:center;padding:4px;margin:0">Foto ${i + 1}</p>
+        </div>`).join('')}
+      </div>
+    </div>` : '';
+
+  return `
+  <div id="inspeksi-print-card" style="width:680px;background:#fff;padding:28px 32px;font-family:'DM Sans',Arial,sans-serif;color:#111;box-sizing:border-box;line-height:1.6">
+
+    <div style="background:#0D1526;border-radius:12px;padding:20px 24px;margin-bottom:24px;display:flex;align-items:flex-start;justify-content:space-between">
+      <div>
+        <p style="font-size:9px;color:#60a5fa;letter-spacing:.1em;font-weight:700;margin:0 0 4px;text-transform:uppercase">Dokumen LSP Broker Properti Indonesia — Lampiran Dok. 1</p>
+        <p style="font-size:20px;font-weight:800;color:#fff;margin:0 0 2px">LEMBAR INSPEKSI PROPERTI</p>
+        <p style="font-size:12px;color:rgba(255,255,255,0.4);margin:0">Tanggal Inspeksi: ${tgl}</p>
+      </div>
+      <div style="text-align:right">
+        <p style="font-size:16px;font-weight:700;color:#D4A853;margin:0">Mansion Realty</p>
+      </div>
+    </div>
+
+    <div style="background:#f9fafb;border-radius:10px;padding:16px;margin-bottom:20px">
+      <p style="font-size:9px;color:#6b7280;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px">Identitas Properti</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div><span style="color:#9ca3af">Tipe:</span> <strong>${listing?.Tipe_Properti || '-'}</strong></div>
+        <div><span style="color:#9ca3af">Pemilik:</span> <strong>${d.nama_pemilik || '-'}</strong></div>
+        <div style="grid-column:1/-1"><span style="color:#9ca3af">Alamat:</span> <strong>${d.alamat_properti || '-'}</strong></div>
+        ${listing?.Luas_Tanah ? `<div><span style="color:#9ca3af">LT:</span> <strong>${listing.Luas_Tanah} m²</strong></div>` : ''}
+        ${listing?.Luas_Bangunan ? `<div><span style="color:#9ca3af">LB:</span> <strong>${listing.Luas_Bangunan} m²</strong></div>` : ''}
+        ${listing?.Sertifikat ? `<div><span style="color:#9ca3af">Sertifikat:</span> <strong>${listing.Sertifikat}</strong></div>` : ''}
+        <div><span style="color:#9ca3af">Disperiksa oleh:</span> <strong>${agen.nama || '-'}</strong></div>
+      </div>
+    </div>
+
+    <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px">Pemeriksaan Kondisi Fisik</p>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+      <thead><tr style="background:#f3f4f6">
+        <th style="padding:8px 12px;text-align:left;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Komponen</th>
+        <th style="padding:8px 12px;text-align:center;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Kondisi</th>
+        <th style="padding:8px 12px;text-align:left;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Catatan</th>
+      </tr></thead>
+      <tbody>
+        ${kondisiRow('Atap', d.kondisi_atap)}
+        ${kondisiRow('Dinding', d.kondisi_dinding)}
+        ${kondisiRow('Lantai', d.kondisi_lantai)}
+        ${kondisiRow('Instalasi Listrik', d.kondisi_listrik)}
+        ${kondisiRow('Plumbing / Air', d.kondisi_air)}
+      </tbody>
+    </table>
+
+    <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px">Kelengkapan Dokumen Legal</p>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+      <thead><tr style="background:#f3f4f6">
+        <th style="padding:8px 12px;text-align:left;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Dokumen</th>
+        <th style="padding:8px 12px;text-align:center;font-size:10px;color:#6b7280;border:1px solid #e5e7eb">Tersedia</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:8px 12px;font-size:12px;color:#374151;border:1px solid #e5e7eb">Sertifikat (SHM/HGB)</td>
+          <td style="padding:8px 12px;font-size:12px;font-weight:700;text-align:center;border:1px solid #e5e7eb;color:${d.sertifikat_ada === 'TRUE' ? '#16a34a' : '#dc2626'}">${d.sertifikat_ada === 'TRUE' ? 'Ada ✓' : 'Tidak Ada'}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 12px;font-size:12px;color:#374151;border:1px solid #e5e7eb">IMB / PBG</td>
+          <td style="padding:8px 12px;font-size:12px;font-weight:700;text-align:center;border:1px solid #e5e7eb;color:${d.imb_pbg_ada === 'TRUE' ? '#16a34a' : '#dc2626'}">${d.imb_pbg_ada === 'TRUE' ? 'Ada ✓' : 'Tidak Ada'}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    ${d.catatan_inspeksi ? `
+    <div style="background:#fef9ee;border-left:4px solid #d97706;border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:16px">
+      <p style="font-size:9px;color:#92400e;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px">Catatan Inspeksi</p>
+      <p style="font-size:12px;color:#374151;margin:0;white-space:pre-wrap">${d.catatan_inspeksi}</p>
+    </div>` : ''}
+
+    ${fotoGrid}
+
+    <div style="text-align:center;margin-top:30px;padding-top:20px;border-top:1px solid #e5e7eb">
+      <p style="font-size:11px;color:#6b7280;margin:0 0 60px">Diperiksa oleh Agen:</p>
+      <div style="border-top:1px solid #374151;padding-top:8px;display:inline-block;min-width:200px">
+        <p style="font-size:12px;font-weight:700;color:#111;margin:0">${agen.nama || '...........................'}</p>
+        ${agen.nomer_lsp ? `<p style="font-size:10px;color:#6b7280;margin:2px 0 0">LSP No: ${agen.nomer_lsp}</p>` : ''}
+      </div>
+    </div>
+
+    <div style="border-top:1px solid #e5e7eb;margin-top:20px;padding-top:10px;display:flex;justify-content:space-between">
+      <p style="font-size:9px;color:#9ca3af;margin:0">Lembar inspeksi ini merupakan lampiran dari Perjanjian Jasa Pemasaran Properti.</p>
+      <p style="font-size:10px;color:#D4A853;font-weight:700;margin:0">Mansion Realty &copy; ${new Date().getFullYear()}</p>
+    </div>
+  </div>`;
+}
+
+// ── Shared PDF render helper ──────────────────────────────────
+async function _renderHtmlToPdf(htmlContent, elementId) {
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'position:fixed;top:-9999px;left:-9999px;z-index:-1;';
+  wrapper.innerHTML = htmlContent;
+  document.body.appendChild(wrapper);
+  try {
+    const el = wrapper.querySelector('#' + elementId);
+    const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+    const { jsPDF } = window.jspdf;
+    const pdf    = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW  = pdf.internal.pageSize.getWidth();
+    const pageH  = pdf.internal.pageSize.getHeight();
+    const ratio  = canvas.width / pageW;
+    const imgH   = canvas.height / ratio;
+    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+    let yOffset = 0;
+    while (yOffset < imgH) {
+      if (yOffset > 0) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, -yOffset, pageW, imgH);
+      yOffset += pageH;
+    }
+    return pdf;
+  } finally {
+    document.body.removeChild(wrapper);
+  }
+}
+
+async function downloadPerjanjianPdf() {
+  const d    = _getPerjData();
+  const agen = STATE.user || {};
+  try {
+    const pdf  = await _renderHtmlToPdf(_buildPerjanjianHtml(d, agen), 'perj-print-card');
+    const slug = (d.nama_pemilik || 'Pemilik').replace(/\s+/g, '_');
+    const _now = new Date();
+    const dd   = String(_now.getDate()).padStart(2, '0');
+    const mm   = String(_now.getMonth() + 1).padStart(2, '0');
+    const yy   = String(_now.getFullYear()).slice(-2);
+    pdf.save(`Perjanjian_Pemasaran_${slug}_${dd}${mm}${yy}.pdf`);
+    showToast('PDF Perjanjian berhasil diunduh!', 'success');
+  } catch (e) {
+    showToast('Gagal: ' + e.message, 'error');
+  }
+}
+
+async function downloadInspeksiPdf() {
+  const d    = _getPerjData();
+  const agen = STATE.user || {};
+  try {
+    const pdf  = await _renderHtmlToPdf(_buildInspeksiHtml(d, agen), 'inspeksi-print-card');
+    const slug = (d.nama_pemilik || 'Properti').replace(/\s+/g, '_');
+    const _now = new Date();
+    const dd   = String(_now.getDate()).padStart(2, '0');
+    const mm   = String(_now.getMonth() + 1).padStart(2, '0');
+    const yy   = String(_now.getFullYear()).slice(-2);
+    pdf.save(`Inspeksi_${slug}_${dd}${mm}${yy}.pdf`);
+    showToast('PDF Inspeksi berhasil diunduh!', 'success');
+  } catch (e) {
+    showToast('Gagal: ' + e.message, 'error');
+  }
+}
+
+// Upload PDF blob ke /api/v1/legal/upload
+async function _uploadPdfBlob(blob, filename, kategori, namaKlien, alamatUnit) {
+  const fd = new FormData();
+  fd.append('file', blob, filename);
+  fd.append('kategori', kategori);
+  fd.append('nama_klien', namaKlien);
+  fd.append('alamat_unit', alamatUnit);
+  fd.append('nama_pemilik', namaKlien);
+  const res = await API.post('/legal/upload', fd, true);
+  return res.data;
+}
+
+async function savePerjanjianToCRM() {
+  const d    = _getPerjData();
+  const agen = STATE.user || {};
+
+  if (!d.tanggal_mulai || !d.tanggal_berakhir) {
+    showToast('Tanggal mulai dan berakhir wajib diisi', 'error');
+    return;
+  }
+  if (!d.nama_pemilik) {
+    showToast('Nama pemilik wajib diisi', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('perj-btn-save');
+  if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...'; }
+
+  try {
+    // 1. Generate PDFs
+    const [pdfPerj, pdfInspeksi] = await Promise.all([
+      _renderHtmlToPdf(_buildPerjanjianHtml(d, agen), 'perj-print-card'),
+      _renderHtmlToPdf(_buildInspeksiHtml(d, agen), 'inspeksi-print-card'),
+    ]);
+
+    const slug = (d.nama_pemilik || 'Pemilik').replace(/\s+/g, '_').substring(0, 30);
+    const _now = new Date();
+    const dd   = String(_now.getDate()).padStart(2, '0');
+    const mm   = String(_now.getMonth() + 1).padStart(2, '0');
+    const yy   = String(_now.getFullYear()).slice(-2);
+    const sfx  = `${slug}_${dd}${mm}${yy}`;
+
+    // 2. Upload ke Google Drive via /api/v1/legal/upload
+    const alamat = d.alamat_properti || d.listing_id || 'Properti';
+    const [docPerj, docInspeksi] = await Promise.all([
+      _uploadPdfBlob(pdfPerj.output('blob'), `Perjanjian_Pemasaran_${sfx}.pdf`, 'Perjanjian_Pemasaran', d.nama_pemilik, alamat),
+      _uploadPdfBlob(pdfInspeksi.output('blob'), `Inspeksi_${sfx}.pdf`, 'Inspeksi', d.nama_pemilik, alamat),
+    ]);
+
+    // 3. Simpan record ke LISTING_AGREEMENT
+    const payload = {
+      listing_id:       d.listing_id,
+      jenis:            d.jenis,
+      tanggal_mulai:    d.tanggal_mulai,
+      tanggal_berakhir: d.tanggal_berakhir,
+      komisi_persen:    d.komisi_persen,
+      nama_pemilik:     d.nama_pemilik,
+      no_wa_pemilik:    d.no_wa_pemilik,
+      alamat_properti:  d.alamat_properti,
+      harga_listing:    d.harga_listing,
+      kondisi_atap:     d.kondisi_atap,
+      kondisi_dinding:  d.kondisi_dinding,
+      kondisi_lantai:   d.kondisi_lantai,
+      kondisi_listrik:  d.kondisi_listrik,
+      kondisi_air:      d.kondisi_air,
+      sertifikat_ada:   d.sertifikat_ada,
+      imb_pbg_ada:      d.imb_pbg_ada,
+      catatan_inspeksi: d.catatan_inspeksi,
+      foto_inspeksi_urls: JSON.stringify(d.foto_urls),
+      perjanjian_doc_id: docPerj?.ID || '',
+      perjanjian_url:    docPerj?.Drive_URL || '',
+      inspeksi_doc_id:   docInspeksi?.ID || '',
+      inspeksi_url:      docInspeksi?.Drive_URL || '',
+      catatan:           d.catatan,
+    };
+
+    await API.post('/listing-agreement', payload);
+
+    // 4. Show success
+    const successEl = document.getElementById('perj-success');
+    const linksEl   = document.getElementById('perj-success-links');
+    if (successEl) successEl.style.display = 'block';
+    if (linksEl) {
+      linksEl.innerHTML = `
+        ${docPerj?.Drive_URL ? `<a href="${docPerj.Drive_URL}" target="_blank" rel="noopener" style="display:block;color:#60a5fa;margin-bottom:4px"><i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>Lihat PDF Perjanjian</a>` : ''}
+        ${docInspeksi?.Drive_URL ? `<a href="${docInspeksi.Drive_URL}" target="_blank" rel="noopener" style="display:block;color:#60a5fa"><i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>Lihat PDF Inspeksi</a>` : ''}
+        <p style="color:rgba(255,255,255,0.4);margin:8px 0 0;font-size:11px">Tersimpan di Legal Docs & LISTING_AGREEMENT</p>`;
+    }
+    showToast('Perjanjian & inspeksi berhasil disimpan!', 'success');
+
+  } catch (err) {
+    showToast('Gagal: ' + (err.message || 'Error'), 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.innerHTML = '<i class="fa-solid fa-floppy-disk" style="margin-right:8px"></i>Simpan & Upload ke CRM'; }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// OPEN HOUSE / SHOWING — LSP Portofolio Dokumen 3
+// ════════════════════════════════════════════════════════════════
+
+let _ohListingId   = '';
+let _ohListingData = null;
+let _ohCurrentEvent = null; // event yang sedang dilihat di detail screen
+
+function openOhModal(listingId) {
+  _ohListingId   = listingId;
+  _ohCurrentEvent = null;
+
+  // Set tanggal default = hari ini
+  const today = new Date().toISOString().substring(0, 10);
+  const tanggalEl = document.getElementById('oh-tanggal');
+  if (tanggalEl && !tanggalEl.value) tanggalEl.value = today;
+
+  // Reset form
+  document.getElementById('oh-form-err').style.display = 'none';
+
+  // Ambil listing data untuk tampilkan di modal
+  const listings = STATE?.listings || [];
+  _ohListingData = listings.find(l => l.ID === listingId) || null;
+  const judul = _ohListingData?.Judul || _ohListingData?.Kode_Listing || listingId;
+  document.getElementById('oh-modal-title').textContent = judul.length > 28 ? judul.substring(0, 28) + '…' : judul;
+
+  showOhScreen('list');
+  _loadOhEvents();
+
+  closeModal('modal-listing-detail');
+  setTimeout(() => openModal('modal-openhouse'), 200);
+}
+
+function showOhScreen(screen) {
+  document.getElementById('oh-screen-list').style.display   = screen === 'list'   ? '' : 'none';
+  document.getElementById('oh-screen-detail').style.display = screen === 'detail' ? '' : 'none';
+}
+
+async function _loadOhEvents() {
+  const listEl = document.getElementById('oh-event-list');
+  listEl.innerHTML = '<div style="text-align:center;padding:16px;font-size:13px;color:rgba(255,255,255,0.3)">Memuat…</div>';
+  try {
+    const res = await API.get(`/open-house?listing_id=${_ohListingId}`);
+    if (!res.success || !res.data.length) {
+      listEl.innerHTML = '<div style="text-align:center;padding:16px;font-size:13px;color:rgba(255,255,255,0.3)">Belum ada event untuk listing ini.</div>';
+      return;
+    }
+    const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+    function fmtTgl(s) {
+      if (!s) return '-';
+      const [y,m,d] = s.split('-');
+      return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+    }
+    listEl.innerHTML = res.data.map(ev => {
+      const statusColor = ev.Status === 'Aktif' ? '#4ade80' : ev.Status === 'Selesai' ? '#94a3b8' : '#f87171';
+      return `<div onclick="openOhDetail('${ev.ID}')" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <div style="font-size:13px;font-weight:600;color:#fff">${ev.Tipe === 'Showing' ? 'Showing' : 'Open House'}</div>
+          <div style="font-size:11px;color:${statusColor};font-weight:600">${ev.Status}</div>
+        </div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.5)">${fmtTgl(ev.Tanggal)}${ev.Jam_Mulai ? ' · ' + ev.Jam_Mulai : ''}</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:2px">${ev.Jumlah_Tamu} tamu terdaftar</div>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    listEl.innerHTML = `<div style="text-align:center;padding:16px;font-size:13px;color:#f87171">${err.message}</div>`;
+  }
+}
+
+async function createOhEvent() {
+  const btn    = document.getElementById('btn-oh-create');
+  const errEl  = document.getElementById('oh-form-err');
+  const tipe   = document.getElementById('oh-tipe').value;
+  const tanggal = document.getElementById('oh-tanggal').value;
+  if (!tanggal) {
+    errEl.textContent = 'Tanggal wajib diisi.';
+    errEl.style.display = '';
+    return;
+  }
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Membuat…';
+  try {
+    const res = await API.post('/open-house', {
+      listing_id:  _ohListingId,
+      tipe,
+      tanggal,
+      jam_mulai:   document.getElementById('oh-jam-mulai').value,
+      jam_selesai: document.getElementById('oh-jam-selesai').value,
+      lokasi:      document.getElementById('oh-lokasi').value.trim(),
+      catatan:     document.getElementById('oh-catatan').value.trim(),
+    });
+    if (!res.success) throw new Error(res.message);
+    showToast('Event berhasil dibuat!', 'success');
+    // Reset form
+    document.getElementById('oh-tipe').value        = 'Open_House';
+    document.getElementById('oh-jam-mulai').value   = '';
+    document.getElementById('oh-jam-selesai').value = '';
+    document.getElementById('oh-lokasi').value      = '';
+    document.getElementById('oh-catatan').value     = '';
+    // Langsung buka detail event baru
+    _loadOhEvents();
+    openOhDetail(res.data.ID);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = '';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Buat Event';
+  }
+}
+
+async function openOhDetail(eventId) {
+  showOhScreen('detail');
+  const contentEl  = document.getElementById('oh-detail-content');
+  const guestEl    = document.getElementById('oh-guest-list');
+  contentEl.innerHTML = '<div style="text-align:center;padding:16px;color:rgba(255,255,255,0.3)">Memuat…</div>';
+  guestEl.innerHTML   = '<div style="text-align:center;padding:12px;font-size:13px;color:rgba(255,255,255,0.3)">Memuat…</div>';
+
+  try {
+    const [evRes, gbRes] = await Promise.all([
+      API.get(`/open-house/${eventId}`),
+      API.get(`/guest-book/list/${eventId}`),
+    ]);
+    if (!evRes.success) throw new Error(evRes.message);
+
+    const ev = evRes.data;
+    _ohCurrentEvent = ev;
+
+    const appUrl    = window.location.origin;
+    const guestUrl  = `${appUrl}/guest-book?token=${ev.Token}`;
+    const qrUrl     = `https://chart.googleapis.com/chart?chs=180x180&cht=qr&chl=${encodeURIComponent(guestUrl)}&chco=FFFFFF|0d1b2e&chf=bg,s,0d1b2e`;
+    const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+    function fmtTgl(s) {
+      if (!s) return '-';
+      const [y,m,d] = s.split('-');
+      return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+    }
+
+    contentEl.innerHTML = `
+      <div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);border-radius:12px;padding:14px;margin-bottom:14px">
+        <div style="font-size:15px;font-weight:700;color:#fbbf24;margin-bottom:4px">${ev.Tipe === 'Showing' ? 'Showing Properti' : 'Open House'}</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.6)">${fmtTgl(ev.Tanggal)}${ev.Jam_Mulai ? ' · ' + ev.Jam_Mulai + (ev.Jam_Selesai ? '–' + ev.Jam_Selesai : '') : ''}</div>
+        ${ev.Lokasi ? `<div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:2px">${ev.Lokasi}</div>` : ''}
+        <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:11px;color:${ev.Status === 'Aktif' ? '#4ade80' : '#94a3b8'};font-weight:600">${ev.Status}</span>
+          <span style="font-size:12px;color:rgba(255,255,255,0.5)">${ev.Jumlah_Tamu} tamu</span>
+          ${ev.Status === 'Aktif' ? `<button onclick="_markOhSelesai('${ev.ID}')" style="margin-left:auto;padding:4px 10px;border-radius:6px;background:rgba(255,255,255,0.08);border:none;color:rgba(255,255,255,0.5);font-size:11px;cursor:pointer">Tandai Selesai</button>` : ''}
+        </div>
+      </div>
+
+      <!-- QR Code -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;text-align:center;margin-bottom:4px">
+        <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.4);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">QR Code Buku Tamu</div>
+        <div style="display:inline-block;padding:10px;background:#0d1b2e;border-radius:10px">
+          <img src="${qrUrl}" alt="QR Code" style="width:140px;height:140px;display:block" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+          <div style="display:none;width:140px;height:140px;background:#1a2a4a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;color:rgba(255,255,255,0.4)">QR tidak tersedia</div>
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:8px">Scan untuk daftar sebagai tamu</div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="navigator.clipboard.writeText('${guestUrl}').then(()=>showToast('Link disalin!','success'))" style="flex:1;padding:9px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);font-size:12px;cursor:pointer">
+            <i class="fa-solid fa-copy" style="margin-right:5px"></i>Salin Link
+          </button>
+          <a href="${guestUrl}" target="_blank" style="flex:1;padding:9px;border-radius:8px;background:rgba(37,99,235,0.15);border:1px solid rgba(37,99,235,0.3);color:#60a5fa;font-size:12px;text-align:center;text-decoration:none;cursor:pointer">
+            <i class="fa-solid fa-external-link-alt" style="margin-right:5px"></i>Buka Form
+          </a>
+        </div>
+      </div>
+    `;
+
+    // Render guest list via shared helper
+    _renderOhGuestItems(gbRes.success ? gbRes.data : []);
+  } catch (err) {
+    contentEl.innerHTML = `<div style="text-align:center;padding:20px;font-size:13px;color:#f87171">${err.message}</div>`;
+  }
+}
+
+function toggleOhManualForm() {
+  const form    = document.getElementById('oh-manual-form');
+  const chevron = document.getElementById('oh-manual-chevron');
+  const open    = form.style.display === 'none';
+  form.style.display    = open ? '' : 'none';
+  chevron.style.transform = open ? 'rotate(180deg)' : '';
+}
+
+async function addOhGuestManual() {
+  const btn    = document.getElementById('btn-ohm-submit');
+  const errEl  = document.getElementById('ohm-err');
+  const nama   = document.getElementById('ohm-nama').value.trim();
+  const wa     = document.getElementById('ohm-wa').value.trim();
+  if (!nama || !wa) {
+    errEl.textContent = 'Nama dan nomor WA wajib diisi.';
+    errEl.style.display = '';
+    return;
+  }
+  errEl.style.display = 'none';
+  if (!_ohCurrentEvent?.Token) { showToast('Token event tidak ditemukan', 'error'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Menyimpan…';
+
+  try {
+    const res = await fetch('/api/v1/guest-book/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token:     _ohCurrentEvent.Token,
+        nama_tamu: nama,
+        no_wa:     wa,
+        asal_kota: document.getElementById('ohm-kota').value.trim(),
+        minat:     document.getElementById('ohm-minat').value,
+        catatan:   document.getElementById('ohm-catatan').value.trim(),
+      }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+
+    showToast(`${nama} berhasil ditambahkan`, 'success');
+    // Reset form fields
+    document.getElementById('ohm-nama').value    = '';
+    document.getElementById('ohm-wa').value      = '';
+    document.getElementById('ohm-kota').value    = '';
+    document.getElementById('ohm-catatan').value = '';
+    document.getElementById('ohm-minat').value   = 'Lihat';
+    // Refresh guest list
+    _refreshOhGuestList(_ohCurrentEvent.ID);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = '';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-plus" style="margin-right:5px"></i>Tambah ke Buku Tamu';
+  }
+}
+
+function _renderOhGuestItems(guests) {
+  const guestEl = document.getElementById('oh-guest-list');
+  if (!guests || !guests.length) {
+    guestEl.innerHTML = '<div style="text-align:center;padding:12px;font-size:13px;color:rgba(255,255,255,0.3)">Belum ada tamu terdaftar.</div>';
+    return;
+  }
+  if (_ohCurrentEvent) _ohCurrentEvent.Jumlah_Tamu = String(guests.length);
+  guestEl.innerHTML = guests.map((g, i) => `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:50%;background:rgba(37,99,235,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;color:#60a5fa;font-weight:700;flex-shrink:0">${i+1}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.Nama_Tamu)}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.4)">${g.No_WA}${g.Asal_Kota ? ' · ' + g.Asal_Kota : ''}</div>
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.4);text-align:right;flex-shrink:0">${g.Minat}</div>
+    </div>
+  `).join('');
+}
+
+async function _refreshOhGuestList(eventId) {
+  const guestEl = document.getElementById('oh-guest-list');
+  guestEl.innerHTML = '<div style="text-align:center;padding:12px;font-size:13px;color:rgba(255,255,255,0.3)">Memuat…</div>';
+  try {
+    const gbRes = await API.get(`/guest-book/list/${eventId}`);
+    _renderOhGuestItems(gbRes.success ? gbRes.data : []);
+  } catch (err) {
+    guestEl.innerHTML = `<div style="text-align:center;padding:12px;font-size:13px;color:#f87171">${err.message}</div>`;
+  }
+}
+
+async function _markOhSelesai(eventId) {
+  try {
+    await API.post(`/open-house/${eventId}`, null); // PATCH via API.post won't work — use fetch
+    const res = await fetch(`/api/v1/open-house/${eventId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (STATE?.token || localStorage.getItem('crm_token') || '') },
+      body: JSON.stringify({ status: 'Selesai' }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('Event ditandai Selesai', 'success');
+    openOhDetail(eventId); // refresh
+  } catch (err) {
+    showToast('Gagal: ' + err.message, 'error');
+  }
+}
+
+async function downloadBukuTamuPdf() {
+  if (!_ohCurrentEvent) return;
+  const ev = _ohCurrentEvent;
+  const btn = document.querySelector('#oh-screen-detail button[onclick="downloadBukuTamuPdf()"]');
+
+  try {
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Membuat PDF…'; }
+
+    const gbRes = await API.get(`/guest-book/list/${ev.ID}`);
+    const guests = (gbRes.success ? gbRes.data : []);
+
+    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    function fmtTgl(s) {
+      if (!s) return '-';
+      const [y,m,d] = s.split('-');
+      return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+    }
+
+    const judul    = _ohListingData?.Judul || _ohListingData?.Kode_Listing || ev.Listing_ID;
+    const alamat   = _ohListingData?.Alamat || '';
+    const agen     = STATE?.user || {};
+    const agenNama = agen.nama || ev.Agen_Nama || '';
+
+    const rows = guests.map((g, i) => `
+      <tr style="background:${i%2===0?'#fff':'#f8fafc'}">
+        <td style="padding:7px 10px;border:1px solid #d4dde8;text-align:center;font-size:12px">${i+1}</td>
+        <td style="padding:7px 10px;border:1px solid #d4dde8;font-size:12px">${g.Nama_Tamu}</td>
+        <td style="padding:7px 10px;border:1px solid #d4dde8;font-size:12px">${g.No_WA}</td>
+        <td style="padding:7px 10px;border:1px solid #d4dde8;font-size:12px">${g.Asal_Kota || '-'}</td>
+        <td style="padding:7px 10px;border:1px solid #d4dde8;font-size:12px">${g.Minat}</td>
+        <td style="padding:7px 10px;border:1px solid #d4dde8;font-size:12px">${g.Catatan || '-'}</td>
+        <td style="padding:7px 10px;border:1px solid #d4dde8;font-size:12px;text-align:center"></td>
+      </tr>`).join('');
+
+    const emptyRows = Math.max(0, 10 - guests.length);
+    const blankRows = Array.from({length: emptyRows}, (_, i) => `
+      <tr style="background:${(guests.length+i)%2===0?'#fff':'#f8fafc'}">
+        <td style="padding:12px 10px;border:1px solid #d4dde8;text-align:center;font-size:12px">${guests.length+i+1}</td>
+        <td style="border:1px solid #d4dde8"></td>
+        <td style="border:1px solid #d4dde8"></td>
+        <td style="border:1px solid #d4dde8"></td>
+        <td style="border:1px solid #d4dde8"></td>
+        <td style="border:1px solid #d4dde8"></td>
+        <td style="padding:12px;border:1px solid #d4dde8"></td>
+      </tr>`).join('');
+
+    const htmlContent = `
+      <div style="font-family:Arial,sans-serif;padding:30px;background:#fff;max-width:800px;margin:0 auto">
+        <div style="text-align:center;border-bottom:3px solid #0f4c81;padding-bottom:16px;margin-bottom:20px">
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#0f4c81;margin-bottom:4px">MANSION PROPERTI INDONESIA</div>
+          <div style="font-size:22px;font-weight:800;color:#1a2a4a;margin-bottom:4px">BUKU TAMU</div>
+          <div style="font-size:13px;color:#5a7190">${ev.Tipe === 'Showing' ? 'Showing Properti' : 'Open House'} · ${fmtTgl(ev.Tanggal)}</div>
+        </div>
+        <table style="width:100%;margin-bottom:20px;border-collapse:collapse">
+          <tr>
+            <td style="padding:5px 0;font-size:12px;color:#5a7190;width:140px">Properti</td>
+            <td style="padding:5px 0;font-size:13px;font-weight:600;color:#1a2a4a">: ${judul}</td>
+          </tr>
+          <tr>
+            <td style="padding:5px 0;font-size:12px;color:#5a7190">Alamat</td>
+            <td style="padding:5px 0;font-size:12px;color:#1a2a4a">: ${alamat || ev.Lokasi || '-'}</td>
+          </tr>
+          <tr>
+            <td style="padding:5px 0;font-size:12px;color:#5a7190">Tipe Event</td>
+            <td style="padding:5px 0;font-size:12px;color:#1a2a4a">: ${ev.Tipe === 'Showing' ? 'Showing Properti' : 'Open House'}</td>
+          </tr>
+          <tr>
+            <td style="padding:5px 0;font-size:12px;color:#5a7190">Tanggal</td>
+            <td style="padding:5px 0;font-size:12px;color:#1a2a4a">: ${fmtTgl(ev.Tanggal)}</td>
+          </tr>
+          <tr>
+            <td style="padding:5px 0;font-size:12px;color:#5a7190">Waktu</td>
+            <td style="padding:5px 0;font-size:12px;color:#1a2a4a">: ${ev.Jam_Mulai || '-'}${ev.Jam_Selesai ? ' – ' + ev.Jam_Selesai : ''}</td>
+          </tr>
+          <tr>
+            <td style="padding:5px 0;font-size:12px;color:#5a7190">Agen Pemasaran</td>
+            <td style="padding:5px 0;font-size:12px;color:#1a2a4a">: ${agenNama}</td>
+          </tr>
+        </table>
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:24px">
+          <thead>
+            <tr style="background:#0f4c81;color:#fff">
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;font-weight:700;text-align:center;width:36px">No</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;font-weight:700;text-align:left">Nama</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;font-weight:700;text-align:left">No. WA</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;font-weight:700;text-align:left">Kota Asal</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;font-weight:700;text-align:left">Tujuan</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;font-weight:700;text-align:left">Catatan</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;font-weight:700;text-align:center;width:60px">TTD</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+            ${blankRows}
+          </tbody>
+        </table>
+
+        <div style="display:flex;justify-content:flex-end">
+          <div style="text-align:center;min-width:180px">
+            <div style="font-size:12px;color:#5a7190">Surabaya, ${fmtTgl(ev.Tanggal)}</div>
+            <div style="font-size:12px;color:#5a7190;margin-bottom:50px">Agen Pemasaran,</div>
+            <div style="border-top:1px solid #1a2a4a;padding-top:4px;font-size:12px;font-weight:600;color:#1a2a4a">${agenNama}</div>
+            ${agen.nama_kantor ? `<div style="font-size:11px;color:#5a7190">${agen.nama_kantor}</div>` : ''}
+          </div>
+        </div>
+
+        <div style="margin-top:24px;padding-top:14px;border-top:1px solid #e8edf3;text-align:center;font-size:10px;color:#8a9baf">
+          Dokumen ini merupakan bukti pelaksanaan ${ev.Tipe === 'Showing' ? 'Showing' : 'Open House'} sebagai bagian dari Portofolio LSP Broker Properti Indonesia
+        </div>
+      </div>`;
+
+    const filename = `BukuTamu_${ev.Tipe}_${ev.Tanggal || 'tgl'}.pdf`;
+    await _ohDownloadPdf(htmlContent, filename);
+  } catch (err) {
+    showToast('Gagal buat PDF: ' + err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>PDF Buku Tamu'; }
+  }
+}
+
+// Wrapper download — gunakan _renderHtmlToPdf dari FASE 2 lalu simpan
+async function _ohDownloadPdf(htmlContent, filename) {
+  const tmpId = 'oh-pdf-render-tmp';
+  const existing = document.getElementById(tmpId);
+  if (existing) existing.remove();
+
+  const div = document.createElement('div');
+  div.id = tmpId;
+  div.style.cssText = 'position:fixed;top:0;left:-9999px;width:800px;background:#fff;z-index:-1';
+  div.innerHTML = htmlContent;
+  document.body.appendChild(div);
+
+  try {
+    const canvas = await html2canvas(div, { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff' });
+    const imgData = canvas.toDataURL('image/jpeg', 0.9);
+    const { jsPDF } = window.jspdf;
+    const pdf    = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+    const pageW  = pdf.internal.pageSize.getWidth();
+    const pageH  = pdf.internal.pageSize.getHeight();
+    const imgW   = pageW;
+    const imgH   = (canvas.height * imgW) / canvas.width;
+    let yOffset  = 0;
+
+    while (yOffset < imgH) {
+      if (yOffset > 0) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, -yOffset, imgW, imgH);
+      yOffset += pageH;
+    }
+
+    pdf.save(filename);
+  } finally {
+    div.remove();
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// LAPORAN AKTIVITAS PEMASARAN — LSP Portofolio Dokumen 4
+// ════════════════════════════════════════════════════════════════
+
+let _mrListingId = '';
+let _mrData      = null; // last loaded report data
+
+const _mrPlatformLabel = {
+  wa:          'WhatsApp',
+  wa_business: 'WA Business',
+  instagram:   'Instagram',
+  facebook:    'Facebook',
+  tiktok:      'TikTok',
+  threads:     'Threads',
+};
+
+function openMarketingReport(listingId) {
+  _mrListingId = listingId;
+  _mrData      = null;
+
+  document.getElementById('mr-loading').style.display  = '';
+  document.getElementById('mr-content').style.display  = 'none';
+  document.getElementById('mr-modal-title').textContent = 'Laporan Aktivitas Pemasaran';
+
+  closeModal('modal-listing-detail');
+  setTimeout(() => openModal('modal-marketing-report'), 200);
+
+  _loadMarketingReport();
+}
+
+async function _loadMarketingReport() {
+  try {
+    const res = await API.get(`/marketing-report/${_mrListingId}`);
+    if (!res.success) throw new Error(res.message);
+
+    _mrData = res.data;
+    _renderMarketingReport(res.data);
+  } catch (err) {
+    document.getElementById('mr-loading').innerHTML =
+      `<div style="text-align:center;padding:30px;font-size:13px;color:#f87171">${err.message}</div>`;
+  }
+}
+
+function _mrFmtTgl(s) {
+  if (!s) return '-';
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+  const d = new Date(s);
+  if (isNaN(d)) {
+    const parts = s.substring(0,10).split('-');
+    if (parts.length === 3) return `${parseInt(parts[2])} ${months[parseInt(parts[1])-1]} ${parts[0]}`;
+    return s;
+  }
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+function _mrFmtRp(n) {
+  const v = parseFloat(n);
+  if (!v) return '-';
+  if (v >= 1e9)  return 'Rp ' + (v/1e9).toFixed(v%1e9===0?0:2).replace('.00','') + ' M';
+  if (v >= 1e6)  return 'Rp ' + (v/1e6).toFixed(0) + ' jt';
+  return 'Rp ' + v.toLocaleString('id-ID');
+}
+
+function _renderMarketingReport(d) {
+  const { listing, summary, agreement, shares, wag_posts, emails, videos, open_houses, guests } = d;
+
+  // Update title
+  const judul = listing.Judul || listing.Kode_Listing || '';
+  document.getElementById('mr-modal-title').textContent =
+    judul.length > 30 ? judul.substring(0,30) + '…' : judul;
+
+  // ── Agreement banner ──────────────────────────────────────
+  const agBox = document.getElementById('mr-agreement-box');
+  if (agreement) {
+    const expDate = _mrFmtTgl(agreement.Tanggal_Berakhir);
+    const isActive = agreement.Status === 'Aktif';
+    agBox.innerHTML = `
+      <div style="background:${isActive?'rgba(34,197,94,0.07)':'rgba(148,163,184,0.07)'};border:1px solid ${isActive?'rgba(34,197,94,0.2)':'rgba(148,163,184,0.15)'};border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px">
+        <i class="fa-solid fa-file-contract" style="color:${isActive?'#4ade80':'#94a3b8'};font-size:16px"></i>
+        <div style="flex:1">
+          <div style="font-size:12px;font-weight:600;color:${isActive?'#4ade80':'#94a3b8'}">Perjanjian ${agreement.Jenis || ''}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.4)">Berlaku s/d ${expDate} · Komisi ${agreement.Komisi_Persen || '-'}%</div>
+        </div>
+        <div style="font-size:11px;font-weight:600;color:${isActive?'#4ade80':'#94a3b8'};padding:3px 8px;border-radius:6px;border:1px solid ${isActive?'rgba(34,197,94,0.3)':'rgba(148,163,184,0.3)'}">${agreement.Status}</div>
+      </div>`;
+  } else {
+    agBox.innerHTML = `
+      <div style="background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:10px 14px;font-size:12px;color:#f59e0b">
+        <i class="fa-solid fa-triangle-exclamation" style="margin-right:6px"></i>Belum ada Perjanjian Jasa Pemasaran untuk listing ini.
+      </div>`;
+  }
+
+  // ── Summary stats ─────────────────────────────────────────
+  const stats = [
+    { label: 'Share',  value: summary.total_share,  icon: 'fa-share-nodes',  color: '#60a5fa' },
+    { label: 'WAG',    value: summary.total_wag_post, icon: 'fa-users',       color: '#34d399' },
+    { label: 'Email',  value: summary.total_email_sent, icon: 'fa-envelope',  color: '#f472b6' },
+    { label: 'Video',  value: summary.total_video_done, icon: 'fa-film',      color: '#a78bfa' },
+    { label: 'Tamu',   value: summary.total_tamu,    icon: 'fa-person',       color: '#fbbf24' },
+  ];
+  document.getElementById('mr-stats').innerHTML = stats.map(s => `
+    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 6px;text-align:center">
+      <i class="fa-solid ${s.icon}" style="color:${s.color};font-size:16px;margin-bottom:4px;display:block"></i>
+      <div style="font-size:18px;font-weight:700;color:#fff;line-height:1">${s.value}</div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);margin-top:2px">${s.label}</div>
+    </div>`).join('');
+
+  // ── Activity sections ─────────────────────────────────────
+  const sectEl = document.getElementById('mr-sections');
+  let html = '';
+
+  // Share Digital
+  const platformHtml = Object.entries(summary.share_by_platform)
+    .map(([p, c]) => `<span style="display:inline-flex;align-items:center;gap:5px;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.2);border-radius:20px;padding:3px 10px;font-size:11px;color:#93c5fd;margin:2px">${_mrPlatformLabel[p]||p} <strong>${c}×</strong></span>`)
+    .join('');
+
+  html += `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 14px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px">
+        <i class="fa-solid fa-share-nodes" style="margin-right:5px;color:#60a5fa"></i>Aktivitas Share Digital (${summary.total_share})
+      </div>
+      ${shares.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${platformHtml}</div>` : '<div style="font-size:12px;color:rgba(255,255,255,0.3)">Belum ada aktivitas share.</div>'}
+    </div>`;
+
+  // WAG Blast
+  html += `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 14px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px">
+        <i class="fa-solid fa-users" style="margin-right:5px;color:#34d399"></i>WAG Blast (${summary.total_wag_post} posting · ${summary.total_wag_sent} grup)
+      </div>
+      ${wag_posts.length ? wag_posts.slice(0,5).map(w => `
+        <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px">
+          <span style="color:rgba(255,255,255,0.6)">${_mrFmtTgl(w.Timestamp)}</span>
+          <span style="color:#34d399">${w.Sent} grup berhasil</span>
+        </div>`).join('') : '<div style="font-size:12px;color:rgba(255,255,255,0.3)">Belum ada WAG blast.</div>'}
+    </div>`;
+
+  // Email
+  html += `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 14px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px">
+        <i class="fa-solid fa-envelope" style="margin-right:5px;color:#f472b6"></i>Email Penawaran (${summary.total_email_sent} terkirim)
+      </div>
+      ${emails.length ? emails.slice(0,5).map(e => `
+        <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px">
+          <span style="color:rgba(255,255,255,0.6)">${_mrFmtTgl(e.Timestamp)}</span>
+          <span style="color:${e.Status==='Terkirim'?'#4ade80':'#f87171'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px">${e.Email_To}</span>
+        </div>`).join('') : '<div style="font-size:12px;color:rgba(255,255,255,0.3)">Belum ada email penawaran.</div>'}
+    </div>`;
+
+  // Video
+  html += `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 14px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px">
+        <i class="fa-solid fa-film" style="margin-right:5px;color:#a78bfa"></i>Video Marketing (${summary.total_video_done}/${summary.total_video} selesai)
+      </div>
+      ${videos.length ? videos.map(v => `
+        <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px">
+          <span style="color:rgba(255,255,255,0.6)">${_mrFmtTgl(v.Created_At)}</span>
+          <span style="color:${v.Status==='done'?'#4ade80':v.Status==='failed'?'#f87171':'#f59e0b'}">${v.Status}</span>
+        </div>`).join('') : '<div style="font-size:12px;color:rgba(255,255,255,0.3)">Belum ada video dibuat.</div>'}
+    </div>`;
+
+  // Open House / Showing
+  html += `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 14px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px">
+        <i class="fa-solid fa-house-flag" style="margin-right:5px;color:#fbbf24"></i>Open House / Showing (${summary.total_oh} event · ${summary.total_tamu} tamu)
+      </div>
+      ${open_houses.length ? open_houses.map(oh => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+          <div>
+            <div style="font-size:12px;color:#fff;font-weight:600">${oh.Tipe==='Showing'?'Showing':'Open House'} · ${_mrFmtTgl(oh.Tanggal)}</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.4)">${oh.Jam_Mulai||''}${oh.Jam_Selesai?' – '+oh.Jam_Selesai:''}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:13px;font-weight:700;color:#fbbf24">${oh.Jumlah_Tamu}</div>
+            <div style="font-size:10px;color:rgba(255,255,255,0.4)">tamu</div>
+          </div>
+        </div>`).join('') : '<div style="font-size:12px;color:rgba(255,255,255,0.3)">Belum ada event Open House / Showing.</div>'}
+    </div>`;
+
+  sectEl.innerHTML = html;
+
+  // ── Upload Penawaran Minat — load existing docs ───────────
+  _loadPmDocs();
+
+  document.getElementById('mr-loading').style.display = 'none';
+  document.getElementById('mr-content').style.display = '';
+}
+
+async function _loadPmDocs() {
+  try {
+    const res = await API.get('/legal/docs');
+    if (!res.success) return;
+    const pmDocs = res.data.filter(d => d.Kategori === 'Penawaran_Minat');
+    const listEl = document.getElementById('mr-pm-list');
+    if (!pmDocs.length) { listEl.innerHTML = ''; return; }
+    listEl.innerHTML = pmDocs.map(doc => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(255,255,255,0.05)">
+        <div style="font-size:11px;color:rgba(255,255,255,0.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">${doc.Nama_File}</div>
+        <a href="${doc.Drive_URL}" target="_blank" style="font-size:11px;color:#60a5fa;text-decoration:none">Lihat</a>
+      </div>`).join('');
+  } catch {}
+}
+
+async function uploadPenawaranMinat() {
+  const fileInput = document.getElementById('mr-pm-file');
+  const statusEl  = document.getElementById('mr-pm-status');
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  statusEl.textContent = 'Mengupload…';
+  try {
+    const fd = new FormData();
+    fd.append('file', file, file.name);
+    fd.append('kategori',    'Penawaran_Minat');
+    fd.append('agent_id',    STATE?.user?.id || '');
+    fd.append('nama_klien',  'Calon Pembeli');
+    fd.append('alamat_unit', _mrData?.listing?.Judul || _mrData?.listing?.Kode_Listing || 'Properti');
+    const res = await API.post('/legal/upload', fd, true);
+    if (!res.success) throw new Error(res.message);
+    statusEl.textContent = '✅ Upload berhasil';
+    _loadPmDocs();
+    fileInput.value = '';
+  } catch (err) {
+    statusEl.textContent = '❌ ' + err.message;
+  }
+}
+
+async function sendMarketingWA() {
+  if (!_mrData) return;
+  const { listing, summary, agreement } = _mrData;
+
+  let noWa = agreement?.No_WA_Pemilik || '';
+
+  if (!noWa) {
+    noWa = prompt('Masukkan nomor WA pemilik properti (cth: 08123456789):');
+    if (!noWa) return;
+  }
+
+  // Format nomor: hapus 0 depan, tambah 62
+  noWa = noWa.replace(/\D/g, '');
+  if (noWa.startsWith('0')) noWa = '62' + noWa.substring(1);
+
+  const judul  = listing.Judul || listing.Kode_Listing || 'Properti';
+  const alamat = listing.Alamat || '';
+  const agen   = STATE?.user?.nama || listing.Agen_Nama || '';
+
+  const platformRingkas = Object.entries(summary.share_by_platform)
+    .map(([p, c]) => `${_mrPlatformLabel[p]||p} (${c}×)`)
+    .join(', ') || '-';
+
+  const tanggalLaporan = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+
+  const pesan = [
+    `📊 *LAPORAN AKTIVITAS PEMASARAN*`,
+    `Tanggal: ${tanggalLaporan}`,
+    ``,
+    `🏠 *${judul}*`,
+    alamat ? `📍 ${alamat}` : '',
+    ``,
+    `✅ *Aktivitas yang telah dilakukan:*`,
+    `• Share digital: ${summary.total_share}× (${platformRingkas})`,
+    `• WAG blast ke grup: ${summary.total_wag_sent} grup (${summary.total_wag_post} sesi)`,
+    `• Email penawaran: ${summary.total_email_sent} email terkirim`,
+    `• Video marketing: ${summary.total_video_done} video`,
+    `• Open House/Showing: ${summary.total_oh} event (${summary.total_tamu} tamu terdaftar)`,
+    ``,
+    `Untuk detail lengkap beserta dokumen bukti, silakan hubungi agen Anda.`,
+    ``,
+    `Terima kasih atas kepercayaan Anda kepada *${agen}* — Mansion Properti Indonesia 🏡`,
+  ].filter(Boolean).join('\n');
+
+  const url = `https://wa.me/${noWa}?text=${encodeURIComponent(pesan)}`;
+  window.open(url, '_blank');
+}
+
+async function downloadMarketingPdf() {
+  if (!_mrData) return;
+  const btn = document.querySelector('#modal-marketing-report button[onclick="downloadMarketingPdf()"]');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px"></i>Membuat PDF…'; }
+
+  try {
+    const { listing, summary, agreement, shares, wag_posts, emails, videos, open_houses, guests } = _mrData;
+
+    const judul    = listing.Judul || listing.Kode_Listing || '';
+    const alamat   = listing.Alamat || '';
+    const kota     = listing.Kota   || '';
+    const harga    = _mrFmtRp(listing.Harga);
+    const agen     = STATE?.user?.nama || listing.Agen_Nama || '';
+    const namaKantor = STATE?.user?.nama_kantor || '';
+
+    const today    = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+    const months   = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    function fmtTglLong(s) {
+      if (!s) return '-';
+      const parts = (s+'').substring(0,10).split('-');
+      if (parts.length===3) return `${parseInt(parts[2])} ${months[parseInt(parts[1])-1]} ${parts[0]}`;
+      return s;
+    }
+
+    const platformRows = Object.entries(summary.share_by_platform)
+      .map(([p, c]) => `<tr><td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${_mrPlatformLabel[p]||p}</td><td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px;text-align:center">${c}×</td></tr>`)
+      .join('') || `<tr><td colspan="2" style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px;color:#8a9baf;text-align:center">Belum ada aktivitas</td></tr>`;
+
+    const wagRows = wag_posts.length ? wag_posts.slice(0,10).map((w,i) => `
+      <tr style="background:${i%2===0?'#fff':'#f8fafc'}">
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px;text-align:center">${i+1}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${fmtTglLong(w.Timestamp)}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px;text-align:center">${w.Sent} grup</td>
+      </tr>`).join('') : `<tr><td colspan="3" style="padding:8px 10px;border:1px solid #d4dde8;font-size:11px;color:#8a9baf;text-align:center">Belum ada</td></tr>`;
+
+    const ohRows = open_houses.length ? open_houses.map((oh, i) => `
+      <tr style="background:${i%2===0?'#fff':'#f8fafc'}">
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px;text-align:center">${i+1}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${oh.Tipe==='Showing'?'Showing':'Open House'}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${fmtTglLong(oh.Tanggal)}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${oh.Jam_Mulai||'-'}${oh.Jam_Selesai?' – '+oh.Jam_Selesai:''}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px;text-align:center;font-weight:700">${oh.Jumlah_Tamu}</td>
+      </tr>`).join('') : `<tr><td colspan="5" style="padding:8px 10px;border:1px solid #d4dde8;font-size:11px;color:#8a9baf;text-align:center">Belum ada event</td></tr>`;
+
+    // Daftar prospek tamu Open House (maks 20 untuk PDF)
+    const guestRows = guests.length ? guests.slice(0,20).map((g,i) => `
+      <tr style="background:${i%2===0?'#fff':'#f8fafc'}">
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px;text-align:center">${i+1}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${g.Nama_Tamu}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${g.No_WA}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${g.Asal_Kota||'-'}</td>
+        <td style="padding:5px 10px;border:1px solid #d4dde8;font-size:11px">${g.Minat}</td>
+      </tr>`).join('') : `<tr><td colspan="5" style="padding:8px 10px;border:1px solid #d4dde8;font-size:11px;color:#8a9baf;text-align:center">Belum ada tamu</td></tr>`;
+
+    const agreementInfo = agreement
+      ? `${agreement.Jenis||''} · s/d ${fmtTglLong(agreement.Tanggal_Berakhir)} · Komisi ${agreement.Komisi_Persen||'-'}%`
+      : 'Belum ada perjanjian';
+
+    const htmlContent = `
+      <div style="font-family:Arial,sans-serif;padding:30px;background:#fff;max-width:800px;margin:0 auto">
+        <!-- Header -->
+        <div style="text-align:center;border-bottom:3px solid #0f4c81;padding-bottom:16px;margin-bottom:20px">
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#0f4c81;margin-bottom:4px">MANSION PROPERTI INDONESIA</div>
+          <div style="font-size:22px;font-weight:800;color:#1a2a4a;margin-bottom:4px">LAPORAN AKTIVITAS PEMASARAN PROPERTI</div>
+          <div style="font-size:12px;color:#5a7190">Periode pelaporan s/d ${today}</div>
+        </div>
+
+        <!-- Properti info -->
+        <div style="display:flex;gap:20px;margin-bottom:20px">
+          <table style="flex:1;border-collapse:collapse">
+            <tr><td style="padding:4px 0;font-size:11px;color:#5a7190;width:140px">Properti</td><td style="padding:4px 0;font-size:12px;font-weight:700;color:#1a2a4a">: ${judul}</td></tr>
+            <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Alamat</td><td style="padding:4px 0;font-size:11px;color:#1a2a4a">: ${alamat}${kota?' · '+kota:''}</td></tr>
+            <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Harga Listing</td><td style="padding:4px 0;font-size:12px;font-weight:700;color:#0f4c81">: ${harga}</td></tr>
+            <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Agen Pemasaran</td><td style="padding:4px 0;font-size:11px;color:#1a2a4a">: ${agen}${namaKantor?' · '+namaKantor:''}</td></tr>
+            <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Perjanjian</td><td style="padding:4px 0;font-size:11px;color:#1a2a4a">: ${agreementInfo}</td></tr>
+          </table>
+        </div>
+
+        <!-- Summary cards -->
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:22px">
+          ${[
+            {label:'Total Share',  val:summary.total_share,       sub:'digital'},
+            {label:'WAG Blast',    val:summary.total_wag_post,    sub:`${summary.total_wag_sent} grup`},
+            {label:'Email',        val:summary.total_email_sent,  sub:'terkirim'},
+            {label:'Video',        val:summary.total_video_done,  sub:'selesai'},
+            {label:'Tamu OH',      val:summary.total_tamu,        sub:`${summary.total_oh} event`},
+          ].map(c => `
+            <div style="background:#f0f4f8;border-radius:8px;padding:10px;text-align:center">
+              <div style="font-size:22px;font-weight:800;color:#0f4c81">${c.val}</div>
+              <div style="font-size:10px;font-weight:600;color:#1a2a4a;margin-top:1px">${c.label}</div>
+              <div style="font-size:9px;color:#8a9baf">${c.sub}</div>
+            </div>`).join('')}
+        </div>
+
+        <!-- Share by platform -->
+        <div style="margin-bottom:18px">
+          <div style="font-size:12px;font-weight:700;color:#1a2a4a;border-left:3px solid #0f4c81;padding-left:8px;margin-bottom:8px">1. Aktivitas Share & Distribusi Digital</div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#0f4c81;color:#fff">
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Platform</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:center;width:80px">Jumlah Share</th>
+            </tr></thead>
+            <tbody>${platformRows}</tbody>
+          </table>
+        </div>
+
+        <!-- WAG -->
+        <div style="margin-bottom:18px">
+          <div style="font-size:12px;font-weight:700;color:#1a2a4a;border-left:3px solid #0f4c81;padding-left:8px;margin-bottom:8px">2. WhatsApp Group Blast</div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#0f4c81;color:#fff">
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:center;width:36px">No</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Tanggal</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:center">Jangkauan Grup</th>
+            </tr></thead>
+            <tbody>${wagRows}</tbody>
+          </table>
+        </div>
+
+        <!-- Open House -->
+        <div style="margin-bottom:18px">
+          <div style="font-size:12px;font-weight:700;color:#1a2a4a;border-left:3px solid #0f4c81;padding-left:8px;margin-bottom:8px">3. Event Open House / Showing</div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#0f4c81;color:#fff">
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:center;width:36px">No</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Tipe</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Tanggal</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Waktu</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:center">Tamu</th>
+            </tr></thead>
+            <tbody>${ohRows}</tbody>
+          </table>
+        </div>
+
+        <!-- Daftar Prospek Tamu -->
+        <div style="margin-bottom:24px">
+          <div style="font-size:12px;font-weight:700;color:#1a2a4a;border-left:3px solid #0f4c81;padding-left:8px;margin-bottom:8px">4. Daftar Prospek dari Open House / Showing</div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#0f4c81;color:#fff">
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:center;width:36px">No</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Nama</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">No. WA</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Kota Asal</th>
+              <th style="padding:7px 10px;border:1px solid #0f4c81;font-size:11px;text-align:left">Tujuan</th>
+            </tr></thead>
+            <tbody>${guestRows}</tbody>
+          </table>
+          ${guests.length > 20 ? `<div style="font-size:10px;color:#8a9baf;margin-top:4px">* Menampilkan 20 dari ${guests.length} tamu</div>` : ''}
+        </div>
+
+        <!-- TTD -->
+        <div style="display:flex;justify-content:flex-end">
+          <div style="text-align:center;min-width:180px">
+            <div style="font-size:11px;color:#5a7190">${kota||'Surabaya'}, ${today}</div>
+            <div style="font-size:11px;color:#5a7190;margin-bottom:50px">Agen Pemasaran,</div>
+            <div style="border-top:1px solid #1a2a4a;padding-top:4px;font-size:12px;font-weight:700;color:#1a2a4a">${agen}</div>
+            ${namaKantor ? `<div style="font-size:10px;color:#5a7190">${namaKantor}</div>` : ''}
+          </div>
+        </div>
+
+        <div style="margin-top:20px;padding-top:12px;border-top:1px solid #e8edf3;text-align:center;font-size:9px;color:#8a9baf">
+          Laporan ini dibuat secara otomatis oleh sistem CRM Mansion Properti Indonesia sebagai bagian dari Portofolio LSP Broker Properti Indonesia · Dok. 4
+        </div>
+      </div>`;
+
+    const filename = `LaporanAktivitas_${listing.Kode_Listing || listingId.substring(0,8)}_${new Date().toISOString().substring(0,10)}.pdf`;
+    await _ohDownloadPdf(htmlContent, filename);
+  } catch (err) {
+    showToast('Gagal buat PDF: ' + err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-pdf" style="margin-right:6px"></i>Export PDF'; }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// LSP PORTFOLIO — Checklist 6 Dokumen (FASE 5)
+// ════════════════════════════════════════════════════════════════
+
+let _lspListingId = '';
+let _lspData      = null; // last check result
+let _lspDok6Data  = null; // crm-leads result
+
+const _lspStatusCfg = {
+  complete: { label: 'Lengkap',   color: '#4ade80', bg: 'rgba(74,222,128,0.1)',   border: 'rgba(74,222,128,0.25)',  icon: 'fa-circle-check' },
+  partial:  { label: 'Sebagian',  color: '#fbbf24', bg: 'rgba(251,191,36,0.1)',   border: 'rgba(251,191,36,0.25)',  icon: 'fa-circle-half-stroke' },
+  missing:  { label: 'Belum Ada', color: '#f87171', bg: 'rgba(248,113,113,0.08)', border: 'rgba(248,113,113,0.2)',  icon: 'fa-circle-xmark' },
+};
+
+function openLspPortfolio(listingId) {
+  _lspListingId = listingId;
+  _lspData      = null;
+
+  document.getElementById('lsp-loading').style.display = '';
+  document.getElementById('lsp-content').style.display = 'none';
+
+  closeModal('modal-listing-detail');
+  setTimeout(() => openModal('modal-lsp-portfolio'), 200);
+
+  _loadLspCheck();
+}
+
+async function _loadLspCheck() {
+  try {
+    const res = await API.get(`/lsp-portfolio/check/${_lspListingId}`);
+    if (!res.success) throw new Error(res.message);
+    _lspData = res.data;
+    _renderLspPortfolio(res.data);
+  } catch (err) {
+    document.getElementById('lsp-loading').innerHTML =
+      `<div style="text-align:center;padding:30px;font-size:13px;color:#f87171">${err.message}</div>`;
+  }
+}
+
+function _renderLspPortfolio(d) {
+  const { listing, docs, summary } = d;
+
+  // Update title
+  const judul = listing.Judul || listing.Kode_Listing || '';
+  document.getElementById('lsp-modal-title').textContent =
+    judul.length > 30 ? judul.substring(0,30) + '…' : judul;
+
+  // ── Progress summary ───────────────────────────────────────
+  const pct = Math.round((summary.complete / 6) * 100);
+  const barColor = pct === 100 ? '#4ade80' : pct >= 50 ? '#fbbf24' : '#f87171';
+  document.getElementById('lsp-summary').innerHTML = `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:700;color:#fff">${summary.complete}/6 Dokumen Siap</div>
+        <div style="font-size:12px;color:${barColor};font-weight:600">${pct}%</div>
+      </div>
+      <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${barColor};border-radius:3px;transition:width 0.5s"></div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <span style="font-size:11px;color:#4ade80">✅ ${summary.complete} lengkap</span>
+        <span style="font-size:11px;color:#fbbf24">⚠️ ${summary.partial} sebagian</span>
+        <span style="font-size:11px;color:#f87171">❌ ${summary.missing} belum ada</span>
+      </div>
+    </div>`;
+
+  // ── 6 Dokumen cards ───────────────────────────────────────
+  const docsEl = document.getElementById('lsp-docs');
+  docsEl.innerHTML = docs.map(dok => {
+    const cfg = _lspStatusCfg[dok.status];
+    const itemsHtml = dok.items.map(item => `
+      <div style="display:flex;align-items:flex-start;gap:7px;padding:4px 0">
+        <i class="fa-solid ${item.done ? 'fa-check' : 'fa-xmark'}" style="font-size:11px;color:${item.done?'#4ade80':'#f87171'};margin-top:2px;flex-shrink:0"></i>
+        <div style="flex:1">
+          <span style="font-size:12px;color:${item.done?'rgba(255,255,255,0.8)':'rgba(255,255,255,0.4)'}">${item.label}</span>
+          ${item.note ? `<span style="font-size:10px;color:rgba(255,255,255,0.3);margin-left:6px">${item.note}</span>` : ''}
+          ${item.url  ? `<a href="${item.url}" target="_blank" style="font-size:10px;color:#60a5fa;margin-left:6px;text-decoration:none">Lihat</a>` : ''}
+        </div>
+      </div>`).join('');
+
+    const needsAction = dok.status !== 'complete';
+    const actionHtml  = needsAction ? `
+      <button onclick="${dok.action}('${_lspListingId}')" style="margin-top:8px;width:100%;padding:7px;border-radius:7px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.5);font-size:11px;cursor:pointer">
+        <i class="fa-solid fa-arrow-right" style="margin-right:4px;font-size:10px"></i>${dok.action_label}
+      </button>` : '';
+
+    return `
+      <div style="background:${cfg.bg};border:1px solid ${cfg.border};border-radius:12px;padding:12px 14px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:24px;height:24px;border-radius:50%;background:${cfg.bg};border:1.5px solid ${cfg.border};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${cfg.color};flex-shrink:0">${dok.no}</div>
+            <div style="font-size:12px;font-weight:600;color:#fff">${dok.judul}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+            <i class="fa-solid ${cfg.icon}" style="color:${cfg.color};font-size:12px"></i>
+            <span style="font-size:10px;font-weight:600;color:${cfg.color}">${cfg.label}</span>
+          </div>
+        </div>
+        ${itemsHtml}
+        ${actionHtml}
+      </div>`;
+  }).join('');
+
+  document.getElementById('lsp-loading').style.display = 'none';
+  document.getElementById('lsp-content').style.display = '';
+}
+
+function openLspDok5Upload(listingId) {
+  // Reuse marketing report modal's upload section
+  openMarketingReport(listingId);
+  showToast('Gunakan tombol "Upload Bukti" lalu pilih kategori Dok_Akad atau PJB/Sewa', 'info');
+}
+
+async function openLspDok6() {
+  _lspDok6Data = null;
+  document.getElementById('lsp-dok6-loading').style.display = '';
+  document.getElementById('lsp-dok6-content').style.display = 'none';
+
+  closeModal('modal-lsp-portfolio');
+  setTimeout(() => openModal('modal-lsp-dok6'), 200);
+
+  try {
+    const res = await API.get('/lsp-portfolio/crm-leads');
+    if (!res.success) throw new Error(res.message);
+    _lspDok6Data = res.data;
+    _renderLspDok6(res.data);
+  } catch (err) {
+    document.getElementById('lsp-dok6-loading').innerHTML =
+      `<div style="text-align:center;padding:20px;font-size:13px;color:#f87171">${err.message}</div>`;
+  }
+}
+
+function _renderLspDok6(d) {
+  const { summary, leads, canvasing, kategorized } = d;
+
+  // Stats
+  document.getElementById('lsp-dok6-stats').innerHTML = [
+    { label: 'Total Leads',  val: summary.total_leads,     color: '#60a5fa' },
+    { label: 'Closing',      val: summary.total_closing,   color: '#4ade80' },
+    { label: 'Canvasing',    val: summary.total_canvasing, color: '#fbbf24' },
+  ].map(s => `
+    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px;text-align:center">
+      <div style="font-size:22px;font-weight:800;color:${s.color}">${s.val}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px">${s.label}</div>
+    </div>`).join('');
+
+  // Sections
+  const sectEl = document.getElementById('lsp-dok6-sections');
+
+  function leadsTable(title, list, color) {
+    if (!list.length) return `
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:600;color:${color};letter-spacing:0.5px;text-transform:uppercase;margin-bottom:6px">${title} (0)</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.3)">Belum ada data.</div>
+      </div>`;
+    return `
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:600;color:${color};letter-spacing:0.5px;text-transform:uppercase;margin-bottom:6px">${title} (${list.length})</div>
+        ${list.slice(0,8).map((l,i) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div>
+              <div style="font-size:12px;color:#fff;font-weight:600">${escapeHtml(l.Nama)}</div>
+              <div style="font-size:10px;color:rgba(255,255,255,0.4)">${l.No_WA}${l.Sumber?' · '+l.Sumber:''}</div>
+            </div>
+            <div style="font-size:10px;color:${color};font-weight:600">${l.Status_Lead||l.Closing_Tipe||''}</div>
+          </div>`).join('')}
+        ${list.length > 8 ? `<div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px">+${list.length-8} lainnya</div>` : ''}
+      </div>`;
+  }
+
+  sectEl.innerHTML =
+    leadsTable('Buyer Aktif', kategorized.aktif, '#60a5fa') +
+    leadsTable('Closing / Customer', kategorized.closing, '#4ade80') +
+    leadsTable('Leads Lainnya', kategorized.lainnya, '#94a3b8') +
+    (canvasing.length ? `
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:600;color:#fbbf24;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:6px">Calon Vendor / Canvasing (${canvasing.length})</div>
+        ${canvasing.slice(0,8).map(c => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div>
+              <div style="font-size:12px;color:#fff">${escapeHtml(c.Nama_Pemilik||'—')}</div>
+              <div style="font-size:10px;color:rgba(255,255,255,0.4)">${c.Alamat||''}</div>
+            </div>
+            <div style="font-size:10px;color:#fbbf24">${c.Status||''}</div>
+          </div>`).join('')}
+        ${canvasing.length > 8 ? `<div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px">+${canvasing.length-8} lainnya</div>` : ''}
+      </div>` : '');
+
+  document.getElementById('lsp-dok6-loading').style.display = 'none';
+  document.getElementById('lsp-dok6-content').style.display = '';
+}
+
+async function downloadLspChecklist() {
+  if (!_lspData) return;
+  const btn = document.querySelector('#modal-lsp-portfolio button[onclick="downloadLspChecklist()"]');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Membuat…'; }
+
+  try {
+    const { listing, docs, summary } = _lspData;
+    const agen   = STATE?.user?.nama || listing.Agen_Nama || '';
+    const namaK  = STATE?.user?.nama_kantor || '';
+    const today  = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+    const pct    = Math.round((summary.complete/6)*100);
+
+    const rows = docs.map(dok => {
+      const cfg = { complete: '#2e7d32', partial: '#e65100', missing: '#c62828' };
+      const color = cfg[dok.status];
+      const statusText = dok.status === 'complete' ? '✅ Lengkap' : dok.status === 'partial' ? '⚠️ Sebagian' : '❌ Belum Ada';
+      const itemsText = dok.items.map(i => `${i.done ? '✓' : '✗'} ${i.label}${i.note?' ('+i.note+')':''}`).join(' · ');
+      return `
+        <tr style="background:${dok.status==='complete'?'#f1f8e9':dok.status==='partial'?'#fff8e1':'#fff5f5'}">
+          <td style="padding:8px 10px;border:1px solid #d4dde8;font-size:12px;font-weight:700;text-align:center;color:${color};width:36px">${dok.no}</td>
+          <td style="padding:8px 10px;border:1px solid #d4dde8;font-size:12px;font-weight:600;color:#1a2a4a">${dok.judul}</td>
+          <td style="padding:8px 10px;border:1px solid #d4dde8;font-size:11px;color:${color};font-weight:700;text-align:center;white-space:nowrap">${statusText}</td>
+          <td style="padding:8px 10px;border:1px solid #d4dde8;font-size:10px;color:#5a7190">${itemsText}</td>
+        </tr>`;
+    }).join('');
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;padding:30px;background:#fff;max-width:800px;margin:0 auto">
+        <div style="text-align:center;border-bottom:3px solid #0f4c81;padding-bottom:16px;margin-bottom:20px">
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#0f4c81;margin-bottom:4px">MANSION PROPERTI INDONESIA</div>
+          <div style="font-size:22px;font-weight:800;color:#1a2a4a;margin-bottom:4px">CHECKLIST PORTOFOLIO LSP</div>
+          <div style="font-size:12px;color:#5a7190">Lembaga Sertifikasi Profesi Broker Properti Indonesia</div>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+          <tr><td style="padding:4px 0;font-size:11px;color:#5a7190;width:140px">Properti Referensi</td><td style="padding:4px 0;font-size:12px;font-weight:700;color:#1a2a4a">: ${listing.Judul||listing.Kode_Listing||'-'}</td></tr>
+          <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Alamat</td><td style="padding:4px 0;font-size:11px;color:#1a2a4a">: ${listing.Alamat||'-'}</td></tr>
+          <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Agen</td><td style="padding:4px 0;font-size:11px;color:#1a2a4a">: ${agen}${namaK?' · '+namaK:''}</td></tr>
+          <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Tanggal Cetak</td><td style="padding:4px 0;font-size:11px;color:#1a2a4a">: ${today}</td></tr>
+        </table>
+
+        <div style="background:${pct===100?'#e8f5e9':pct>=50?'#fff8e1':'#ffebee'};border-radius:8px;padding:12px 16px;margin-bottom:20px;text-align:center">
+          <div style="font-size:28px;font-weight:800;color:${pct===100?'#2e7d32':pct>=50?'#e65100':'#c62828'}">${summary.complete} / 6 Dokumen Siap</div>
+          <div style="font-size:13px;color:#5a7190;margin-top:4px">Kelengkapan Portofolio: ${pct}%</div>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:24px">
+          <thead>
+            <tr style="background:#0f4c81;color:#fff">
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;text-align:center;width:36px">No</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;text-align:left">Dokumen LSP</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;text-align:center;width:90px">Status</th>
+              <th style="padding:9px 10px;border:1px solid #0f4c81;font-size:12px;text-align:left">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+
+        <div style="display:flex;justify-content:flex-end">
+          <div style="text-align:center;min-width:180px">
+            <div style="font-size:11px;color:#5a7190">${listing.Kota||'Surabaya'}, ${today}</div>
+            <div style="font-size:11px;color:#5a7190;margin-bottom:50px">Agen Pemasaran,</div>
+            <div style="border-top:1px solid #1a2a4a;padding-top:4px;font-size:12px;font-weight:700;color:#1a2a4a">${agen}</div>
+            ${namaK?`<div style="font-size:10px;color:#5a7190">${namaK}</div>`:''}
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e8edf3;text-align:center;font-size:9px;color:#8a9baf">
+          Checklist ini dicetak dari sistem CRM Mansion Properti Indonesia untuk keperluan sertifikasi LSP Broker Properti Indonesia
+        </div>
+      </div>`;
+
+    const filename = `ChecklistLSP_${listing.Kode_Listing||_lspListingId.substring(0,8)}_${new Date().toISOString().substring(0,10)}.pdf`;
+    await _ohDownloadPdf(html, filename);
+  } catch (err) {
+    showToast('Gagal PDF: ' + err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>Checklist PDF'; }
+  }
+}
+
+async function downloadLspCrmPdf() {
+  if (!_lspDok6Data) return;
+  const btn = document.querySelector('#modal-lsp-dok6 button[onclick="downloadLspCrmPdf()"]');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px"></i>Membuat…'; }
+
+  try {
+    const { leads, canvasing, summary, kategorized } = _lspDok6Data;
+    const agen   = STATE?.user?.nama || '';
+    const namaK  = STATE?.user?.nama_kantor || '';
+    const today  = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+
+    function leadsRows(list) {
+      if (!list.length) return `<tr><td colspan="5" style="padding:8px;border:1px solid #d4dde8;text-align:center;font-size:11px;color:#8a9baf">Belum ada data</td></tr>`;
+      return list.map((l,i) => `
+        <tr style="background:${i%2===0?'#fff':'#f8fafc'}">
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px;text-align:center">${i+1}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${l.Nama}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${l.No_WA}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${l.Sumber||'-'}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${l.Status_Lead||l.Closing_Tipe||'-'}</td>
+        </tr>`).join('');
+    }
+
+    function leadsSection(title, list) {
+      return `
+        <div style="margin-bottom:20px">
+          <div style="font-size:12px;font-weight:700;color:#1a2a4a;border-left:3px solid #0f4c81;padding-left:8px;margin-bottom:8px">${title} (${list.length})</div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#0f4c81;color:#fff">
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:center;width:30px">No</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">Nama</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">No. WA</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">Sumber</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">Status</th>
+            </tr></thead>
+            <tbody>${leadsRows(list)}</tbody>
+          </table>
+        </div>`;
+    }
+
+    const canvasRowsHtml = !canvasing.length ? `<tr><td colspan="5" style="padding:8px;border:1px solid #d4dde8;text-align:center;font-size:11px;color:#8a9baf">Belum ada data canvasing</td></tr>`
+      : canvasing.map((c,i) => `
+        <tr style="background:${i%2===0?'#fff':'#f8fafc'}">
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px;text-align:center">${i+1}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${c.Nama_Pemilik||'-'}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${c.Alamat||'-'}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${c.Tipe_Properti||'-'}</td>
+          <td style="padding:5px 8px;border:1px solid #d4dde8;font-size:11px">${c.Status||'-'}</td>
+        </tr>`).join('');
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;padding:30px;background:#fff;max-width:800px;margin:0 auto">
+        <div style="text-align:center;border-bottom:3px solid #0f4c81;padding-bottom:16px;margin-bottom:20px">
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#0f4c81;margin-bottom:4px">MANSION PROPERTI INDONESIA</div>
+          <div style="font-size:22px;font-weight:800;color:#1a2a4a;margin-bottom:4px">LAPORAN CRM — DATABASE CUSTOMER & LEADS</div>
+          <div style="font-size:12px;color:#5a7190">Dokumen 6 · Portofolio LSP Broker Properti Indonesia</div>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+          <tr><td style="padding:4px 0;font-size:11px;color:#5a7190;width:120px">Agen</td><td style="padding:4px 0;font-size:12px;font-weight:700;color:#1a2a4a">: ${agen}${namaK?' · '+namaK:''}</td></tr>
+          <tr><td style="padding:4px 0;font-size:11px;color:#5a7190">Tanggal Cetak</td><td style="padding:4px 0;font-size:11px;color:#1a2a4a">: ${today}</td></tr>
+        </table>
+
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:22px">
+          ${[
+            {label:'Total Leads',   val:summary.total_leads},
+            {label:'Buyer Aktif',   val:summary.total_aktif},
+            {label:'Closing',       val:summary.total_closing},
+            {label:'Lainnya',       val:summary.total_lainnya},
+            {label:'Canvasing',     val:summary.total_canvasing},
+          ].map(c=>`
+            <div style="background:#f0f4f8;border-radius:8px;padding:10px;text-align:center">
+              <div style="font-size:22px;font-weight:800;color:#0f4c81">${c.val}</div>
+              <div style="font-size:10px;font-weight:600;color:#1a2a4a;margin-top:1px">${c.label}</div>
+            </div>`).join('')}
+        </div>
+
+        ${leadsSection('1. Buyer Aktif / Prospek', kategorized.aktif)}
+        ${leadsSection('2. Customer / Closing', kategorized.closing)}
+        ${leadsSection('3. Leads Lainnya', kategorized.lainnya)}
+
+        <div style="margin-bottom:20px">
+          <div style="font-size:12px;font-weight:700;color:#1a2a4a;border-left:3px solid #0f4c81;padding-left:8px;margin-bottom:8px">4. Calon Vendor / Data Canvasing (${canvasing.length})</div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#0f4c81;color:#fff">
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:center;width:30px">No</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">Nama Pemilik</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">Alamat</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">Tipe</th>
+              <th style="padding:6px 8px;border:1px solid #0f4c81;font-size:11px;text-align:left">Status</th>
+            </tr></thead>
+            <tbody>${canvasRowsHtml}</tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end">
+          <div style="text-align:center;min-width:180px">
+            <div style="font-size:11px;color:#5a7190">Surabaya, ${today}</div>
+            <div style="font-size:11px;color:#5a7190;margin-bottom:50px">Agen Pemasaran,</div>
+            <div style="border-top:1px solid #1a2a4a;padding-top:4px;font-size:12px;font-weight:700;color:#1a2a4a">${agen}</div>
+            ${namaK?`<div style="font-size:10px;color:#5a7190">${namaK}</div>`:''}
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e8edf3;text-align:center;font-size:9px;color:#8a9baf">
+          Laporan CRM ini merupakan Dokumen 6 Portofolio LSP Broker Properti Indonesia — dicetak dari sistem CRM Mansion Properti Indonesia
+        </div>
+      </div>`;
+
+    const filename = `LaporanCRM_LSP_${new Date().toISOString().substring(0,10)}.pdf`;
+    await _ohDownloadPdf(html, filename);
+  } catch (err) {
+    showToast('Gagal PDF: ' + err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-pdf" style="margin-right:6px"></i>Export PDF Laporan CRM'; }
   }
 }
 

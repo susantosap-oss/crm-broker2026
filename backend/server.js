@@ -90,6 +90,12 @@ const _serveIndex = (req, res) => {
 };
 app.get('/', _serveIndex);
 app.get('/index.html', _serveIndex);
+// Halaman publik buku tamu (tidak perlu auth, serve langsung dari frontend/)
+app.get('/guest-book', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.setHeader('Content-Type', 'text/html');
+  res.sendFile(path.join(_frontendDir, 'guest-book.html'));
+});
 
 app.use(express.static(path.join(__dirname, '../frontend'), {
   index: false, // Jangan auto-serve index.html — sudah dihandle di atas
@@ -169,6 +175,20 @@ app.use('/api/v1/berita',            require('./routes/berita.routes'));
 app.use('/api/v1/buyer-requests',    require('./routes/buyer-requests.routes'));
 // ★ Caption Sosmed — Generate caption AIDA manual untuk akun kantor
 app.use('/api/v1/sosmed-caption',    require('./routes/sosmed-caption.routes'));
+// ★ CMA — Comparative Market Analysis (LSP portofolio)
+app.use('/api/v1/cma',               require('./routes/cma.routes'));
+// ★ Market Comps — Data harga pembanding manual dari portal properti
+app.use('/api/v1/market-comps',      require('./routes/market-comps.routes'));
+// ★ Listing Agreement — Perjanjian Jasa Pemasaran + Lembar Inspeksi (LSP Dok 1)
+app.use('/api/v1/listing-agreement', require('./routes/listing-agreement.routes'));
+// ★ Open House / Showing events (LSP Dok 3)
+app.use('/api/v1/open-house',  require('./routes/open-house.routes'));
+// ★ Guest Book — public form + list (LSP Dok 3)
+app.use('/api/v1/guest-book',  require('./routes/guest-book.routes'));
+// ★ Marketing Report — aggregate aktivitas pemasaran per listing (LSP Dok 4)
+app.use('/api/v1/marketing-report', require('./routes/marketing-report.routes'));
+// ★ LSP Portfolio — cek kelengkapan 6 dokumen + Dok 6 CRM leads
+app.use('/api/v1/lsp-portfolio',    require('./routes/lsp-portfolio.routes'));
 // ★ Admin: manual trigger cron jobs (superadmin only)
 app.post('/api/v1/admin/trigger-rental-reminder', require('./middleware/auth.middleware').authMiddleware, async (req, res) => {
   if (req.user.role !== 'superadmin') return res.status(403).json({ success: false, message: 'Forbidden' });
@@ -471,6 +491,15 @@ async function migrateHeaders() {
     { sheet: SHEETS.NEWS,               cols: COLUMNS.NEWS },
     // ★ Buyer Request Matching — database permintaan properti
     { sheet: SHEETS.BUYER_REQUESTS,     cols: COLUMNS.BUYER_REQUESTS },
+    // ★ LSP — CMA log
+    { sheet: SHEETS.CMA_LOG,            cols: COLUMNS.CMA_LOG },
+    // ★ LSP — Perjanjian Jasa Pemasaran + Inspeksi
+    { sheet: SHEETS.LISTING_AGREEMENT,  cols: COLUMNS.LISTING_AGREEMENT },
+    // ★ LSP — Open House / Showing + Buku Tamu
+    { sheet: SHEETS.OPEN_HOUSE,    cols: COLUMNS.OPEN_HOUSE },
+    { sheet: SHEETS.GUEST_BOOK,    cols: COLUMNS.GUEST_BOOK },
+    // ★ CMA — Data pasar manual dari portal properti
+    { sheet: SHEETS.MARKET_COMPS,  cols: COLUMNS.MARKET_COMPS },
   ]) {
     try {
       // Pastikan tab ada di spreadsheet (buat jika belum)
