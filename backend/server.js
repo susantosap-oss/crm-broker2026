@@ -203,7 +203,7 @@ app.post('/api/v1/admin/trigger-rental-reminder', require('./middleware/auth.mid
 
 // ★ Admin: backfill SHARE_LOG dari PA_JOBS historis (superadmin only, one-time)
 app.post('/api/v1/admin/backfill-share-log', require('./middleware/auth.middleware').authMiddleware, async (req, res) => {
-  if (req.user.role !== 'superadmin') return res.status(403).json({ success: false, message: 'Forbidden' });
+  if (!['superadmin', 'principal'].includes(req.user.role)) return res.status(403).json({ success: false, message: 'Forbidden' });
   try {
     const sheetsService = require('./services/sheets.service');
     const { SHEETS, COLUMNS } = require('./config/sheets.config');
